@@ -81,6 +81,22 @@ the final product name is not decided.
   with Alex if it matters.)
 - **Current round** = the highest round whose earliest kickoff has passed (round 1 if none).
   Compute it; never store it. It must react to rescheduled fixtures.
+- **Open round** = the round users can submit predictions for. Take the current round; if it
+  still has any match with kickoff in the future, use it; otherwise use the next round (capped
+  at the last round of the season). Before the season starts, round 1 is always open.
+  Exposed as `GET /api/rounds/open`. The matches page defaults to the open round.
+- **Round states** (relative to the open round):
+  - *Past*: rounds before the open round. Show final scores. Reserve layout space for
+    per-match prediction + points display (added in step 7).
+  - *Open*: the only round where prediction inputs appear (step 7). Show scores for locked
+    matches, kickoff times for unlocked ones.
+  - *Future*: rounds after the open round. Show fixtures and kickoff times only. Display a
+    note that predictions aren't open yet.
+- **Round navigation**: users can browse rounds 1–38 via Prev/Next buttons. Prev is disabled
+  at round 1, Next at round 38. The round is in the URL (`/round/:n`) so refresh and back
+  button work correctly.
+- **Server enforcement**: the prediction endpoint (step 7) must reject predictions for any
+  round other than the current open round — not just hide the inputs on the client.
 - **Leaderboards:** always computed from `predictions.points`. Never stored as running totals.
   - Two views: **Season** and **Round**. The Round view shows the current round and updates
     as each match is scored. It switches to the next round when that round's first match kicks off.
@@ -162,7 +178,7 @@ Jobs (protected by a secret header; triggered on a schedule by GitHub Actions; m
    `db:migrate` scripts. Migration `0000_premium_juggernaut.sql` applied to Neon.
 3. ✅ Fixture sync job: `POST /api/jobs/sync-fixtures` (protected by `x-job-secret` header);
    `npm run sync:fixtures` for manual runs. Upserts teams + matches from football-data.org v4 `/competitions/SA/matches`.
-4. ✅ Read endpoints (`GET /api/rounds/current`, `GET /api/rounds/:season/:round/matches`) + matches page showing fixtures, scores, crests, kickoff times in local time.
+4. ✅ Read endpoints (`GET /api/rounds/current`, `GET /api/rounds/open`, `GET /api/rounds/:season/:round/matches`) + matches page with round navigation, URL routing (`/round/:n`), and three round states (past / open / future).
 5. **Deploy early**, before auth: Vercel (with the `/api` rewrite) + API host + Neon. Confirm
    cookies/same-origin work in production.
 6. Auth: Better Auth + Google + choosing a username.

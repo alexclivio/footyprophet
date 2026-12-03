@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { Router, type Request, type Response } from 'express';
-import type { CurrentRoundResponse, MatchDto, RoundMatchesResponse } from '@pronostico/shared';
+import type { CurrentRoundResponse, MatchDto, OpenRoundResponse, RoundMatchesResponse } from '@pronostico/shared';
 import { db } from '../db/index';
 import { matches, teams } from '../db/schema';
 
@@ -33,6 +33,58 @@ router.get('/rounds/current', async (_req: Request, res: Response) => {
 
   const round = currentRound?.round ?? 1;
   const result: CurrentRoundResponse = { season, round };
+  res.json(result);
+});
+
+router.get('/rounds/open', async (_req: Request, res: Response) => {
+  const [latest] = await db
+    .select({ season: matches.season })
+    .from(matches)
+    .orderBy(desc(matches.season))
+    .limit(1);
+
+  if (!latest) {
+    res.status(404).json({ error: 'No matches found' });
+    return;
+  }
+
+  const { season } = latest;
+
+  // One query: for every round in this season, get its earliest and latest kickoff
+  const roundKickoffs = await db
+    .select({
+      round: matches.round,
+      earliest: sql<Date | null>`min(${matches.kickoffAt})`,
+      latest: sql<Date | null>`max(${matches.kickoffAt})`,
+    })
+    .from(matches)
+    .where(eq(matches.season, season))
+    .groupBy(matches.round)
+    .orderBy(desc(matches.round));
+
+  if (roundKickoffs.length === 0) {
+    res.status(404).json({ error: 'No rounds found' });
+    return;
+  }
+
+  const now = new Date();
+  const maxRound = roundKickoffs[0].round;
+
+  // Current round: highest round whose earliest kickoff has passed
+  const currentRow = roundKickoffs.find(
+    r => r.earliest !== null && new Date(r.earliest).getTime() <= now.getTime()
+  );
+  const currentRound = currentRow?.round ?? 1;
+
+  // Open round: use current round if it still has at least one future match;
+  // otherwise advance to the next round (capped at the last round of the season)
+  const latestInCurrent = currentRow?.latest;
+  const hasUpcoming = latestInCurrent !== null && latestInCurrent !== undefined
+    ? new Date(latestInCurrent).getTime() > now.getTime()
+    : true; // before the season: round 1 is entirely upcoming
+
+  const round = hasUpcoming ? currentRound : Math.min(currentRound + 1, maxRound);
+  const result: OpenRoundResponse = { season, round };
   res.json(result);
 });
 

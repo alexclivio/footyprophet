@@ -1,7 +1,18 @@
 import { useEffect, useState } from 'react';
-import type { CurrentRoundResponse, MatchDto, RoundMatchesResponse } from '@pronostico/shared';
+import type { MatchDto, OpenRoundResponse, RoundMatchesResponse } from '@pronostico/shared';
 import { apiFetch } from './api';
 import './App.css';
+
+const MAX_ROUND = 38;
+
+type RoundState = 'past' | 'open' | 'future';
+
+function getUrlRound(): number | null {
+  const m = window.location.pathname.match(/^\/round\/(\d+)$/);
+  if (!m) return null;
+  const n = parseInt(m[1], 10);
+  return n >= 1 && n <= MAX_ROUND ? n : null;
+}
 
 function formatSeason(season: number): string {
   return `${season}/${String(season + 1).slice(2)}`;
@@ -20,11 +31,7 @@ function groupByDate(matchList: MatchDto[]): [string, MatchDto[]][] {
   return [...groups.entries()];
 }
 
-interface CentreContent {
-  main: string;
-  sub: string;
-  subMod: string;
-}
+interface CentreContent { main: string; sub: string; subMod: string; }
 
 function centreContent(m: MatchDto): CentreContent {
   if (m.status === 'finished') {
@@ -36,54 +43,81 @@ function centreContent(m: MatchDto): CentreContent {
   if (m.status === 'cancelled') {
     return { main: 'VOI', sub: 'Void', subMod: 'cancelled' };
   }
-  const d = new Date(m.kickoffAt);
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const time = new Date(m.kickoffAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   return { main: time, sub: '', subMod: 'scheduled' };
 }
 
-function MatchCard({ match }: { match: MatchDto }) {
+function MatchCard({ match, roundState }: { match: MatchDto; roundState: RoundState }) {
   const { main, sub, subMod } = centreContent(match);
   const { homeTeam, awayTeam } = match;
   return (
-    <div className="match-card">
+    <div className={`match-card match-card--${roundState}`}>
       <div className="match-teams">
         <div className="team">
-          {homeTeam.crestUrl && (
-            <img className="team__crest" src={homeTeam.crestUrl} alt="" />
-          )}
+          {homeTeam.crestUrl && <img className="team__crest" src={homeTeam.crestUrl} alt="" />}
           <span className="team__name">{homeTeam.shortName}</span>
         </div>
 
         <div className="match-centre">
           <div className="match-centre__main">{main}</div>
-          {sub && (
-            <div className={`match-centre__sub match-centre__sub--${subMod}`}>{sub}</div>
-          )}
+          {sub && <div className={`match-centre__sub match-centre__sub--${subMod}`}>{sub}</div>}
         </div>
 
         <div className="team team--away">
-          {awayTeam.crestUrl && (
-            <img className="team__crest" src={awayTeam.crestUrl} alt="" />
-          )}
+          {awayTeam.crestUrl && <img className="team__crest" src={awayTeam.crestUrl} alt="" />}
           <span className="team__name">{awayTeam.shortName}</span>
         </div>
       </div>
+
+      {/* Placeholder row for step 7: prediction inputs (open) or prediction result (past) */}
+      <div className="match-prediction" />
     </div>
   );
 }
 
 export default function App() {
-  const [current, setCurrent] = useState<CurrentRoundResponse | null>(null);
+  const [season, setSeason] = useState<number | null>(null);
+  const [openRound, setOpenRound] = useState<number | null>(null);
+  const [displayRound, setDisplayRound] = useState<number | null>(getUrlRound());
   const [roundMatches, setRoundMatches] = useState<RoundMatchesResponse>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // On mount: resolve open round, then set the display round from URL or open round
   useEffect(() => {
-    apiFetch<CurrentRoundResponse>('/api/rounds/current')
-      .then(({ season, round }) => {
-        setCurrent({ season, round });
-        return apiFetch<RoundMatchesResponse>(`/api/rounds/${season}/${round}/matches`);
+    apiFetch<OpenRoundResponse>('/api/rounds/open')
+      .then(({ season: s, round: open }) => {
+        setSeason(s);
+        setOpenRound(open);
+        const urlRound = getUrlRound();
+        const round = urlRound ?? open;
+        if (!urlRound) {
+          window.history.replaceState(null, '', `/round/${round}`);
+        }
+        setDisplayRound(round);
       })
+      .catch(err => {
+        setError(err instanceof Error ? err.message : 'Something went wrong');
+        setLoading(false);
+      });
+  }, []);
+
+  // Browser back / forward
+  useEffect(() => {
+    const onPopState = () => {
+      const r = getUrlRound();
+      if (r !== null) setDisplayRound(r);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Fetch matches whenever the displayed round changes
+  useEffect(() => {
+    if (season === null || displayRound === null) return;
+    setLoading(true);
+    setRoundMatches([]);
+    apiFetch<RoundMatchesResponse>(`/api/rounds/${season}/${displayRound}/matches`)
       .then(data => {
         setRoundMatches(data);
         setLoading(false);
@@ -92,7 +126,18 @@ export default function App() {
         setError(err instanceof Error ? err.message : 'Something went wrong');
         setLoading(false);
       });
-  }, []);
+  }, [season, displayRound]);
+
+  const navigate = (round: number) => {
+    window.history.pushState(null, '', `/round/${round}`);
+    setDisplayRound(round);
+  };
+
+  const roundState: RoundState =
+    openRound === null || displayRound === null ? 'open'
+    : displayRound < openRound ? 'past'
+    : displayRound === openRound ? 'open'
+    : 'future';
 
   const groups = groupByDate(roundMatches);
 
@@ -100,21 +145,51 @@ export default function App() {
     <>
       <header className="header">
         <div className="header__title">Pronostico</div>
-        {current && (
+        {season !== null && displayRound !== null && (
           <div className="header__subtitle">
-            Round {current.round} · {formatSeason(current.season)}
+            {formatSeason(season)} · Serie A
           </div>
         )}
       </header>
 
       <main className="main">
+        {displayRound !== null && (
+          <div className="round-nav">
+            <button
+              className="round-nav__btn"
+              onClick={() => navigate(displayRound - 1)}
+              disabled={displayRound <= 1}
+            >
+              ← Prev
+            </button>
+            <span className="round-nav__label">
+              Round {displayRound}
+              {roundState === 'open' && <span className="round-nav__badge">Open</span>}
+            </span>
+            <button
+              className="round-nav__btn"
+              onClick={() => navigate(displayRound + 1)}
+              disabled={displayRound >= MAX_ROUND}
+            >
+              Next →
+            </button>
+          </div>
+        )}
+
+        {roundState === 'future' && !loading && (
+          <p className="round-notice">Predictions for this round aren't open yet.</p>
+        )}
+
         {loading && <p className="status-message">Loading…</p>}
         {error && <p className="status-message">{error}</p>}
+
         {!loading && !error && groups.map(([date, dayMatches]) => (
           <div key={date} className="date-group">
             <div className="date-heading">{date}</div>
             <div className="match-list">
-              {dayMatches.map(m => <MatchCard key={m.id} match={m} />)}
+              {dayMatches.map(m => (
+                <MatchCard key={m.id} match={m} roundState={roundState} />
+              ))}
             </div>
           </div>
         ))}

@@ -7,6 +7,9 @@ export interface CurrentRoundResponse {
   round: number;
 }
 
+// Same shape, different semantic: the round users can still submit predictions for
+export type OpenRoundResponse = CurrentRoundResponse;
+
 export interface TeamDto {
   id: number;
   name: string;
