@@ -1,10 +1,12 @@
 import 'dotenv/config';
 import express, { type Express, type Request, type Response } from 'express';
+import morgan from 'morgan';
 import type { HealthResponse } from '@footyprophet/shared';
 import { syncFixtures } from './jobs/syncFixtures';
 import roundsRouter from './routes/rounds';
 
 const app: Express = express();
+app.use(morgan('tiny'));
 app.use(express.json());
 
 app.get('/api/health', (_req: Request, res: Response<HealthResponse>) => {
