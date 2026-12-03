@@ -3,7 +3,7 @@
   "outputDirectory": "apps/web/dist",
   "installCommand": "npm install",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "$API_URL/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://footyprophet-api.onrender.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

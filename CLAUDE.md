@@ -38,7 +38,11 @@ earn points when results come in, and compete on leaderboards. The product name 
 - Football data: **football-data.org v4**, free tier. Competition code `SA`. Limit is 10 requests/minute.
   Scores are delayed on the free tier, which is fine: we only need final scores.
 - Hosting plan: web on Vercel, rewriting `/api/*` to the API (same-origin, so cookies work);
-  API on a free Node host; database on Neon.
+  API on Render (free tier); database on Neon.
+  - Vercel builds from the **repo root** (Root Directory left blank in the dashboard).
+    `vercel.json` lives at the repo root; `apps/web/vercel.json` must not exist.
+  - Render service: `footyprophet-api.onrender.com`. Build: `npm install`. Start: `npm run start -w apps/api`.
+  - Free-tier note: Render spins down after 15 min inactivity (~30-50 s cold start on first request).
 
 ## Repo conventions
 
