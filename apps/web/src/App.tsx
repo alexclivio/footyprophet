@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { MatchDto, OpenRoundResponse, RoundMatchesResponse } from '@pronostico/shared';
+import type { MatchDto, OpenRoundResponse, RoundMatchesResponse } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import './App.css';
 
@@ -102,34 +102,45 @@ export default function App() {
       });
   }, []);
 
-  // Browser back / forward
+  // Browser back / forward — reset display state before changing round
   useEffect(() => {
     const onPopState = () => {
       const r = getUrlRound();
-      if (r !== null) setDisplayRound(r);
+      if (r !== null) {
+        setRoundMatches([]);
+        setLoading(true);
+        setDisplayRound(r);
+      }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Fetch matches whenever the displayed round changes
+  // Fetch matches whenever the displayed round changes.
+  // Uses a cancellation flag so a slow earlier fetch can't overwrite a newer one.
   useEffect(() => {
     if (season === null || displayRound === null) return;
-    setLoading(true);
-    setRoundMatches([]);
+    let cancelled = false;
     apiFetch<RoundMatchesResponse>(`/api/rounds/${season}/${displayRound}/matches`)
       .then(data => {
-        setRoundMatches(data);
-        setLoading(false);
+        if (!cancelled) {
+          setRoundMatches(data);
+          setLoading(false);
+        }
       })
       .catch(err => {
-        setError(err instanceof Error ? err.message : 'Something went wrong');
-        setLoading(false);
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Something went wrong');
+          setLoading(false);
+        }
       });
+    return () => { cancelled = true; };
   }, [season, displayRound]);
 
   const navigate = (round: number) => {
     window.history.pushState(null, '', `/round/${round}`);
+    setRoundMatches([]);
+    setLoading(true);
     setDisplayRound(round);
   };
 
@@ -144,7 +155,7 @@ export default function App() {
   return (
     <>
       <header className="header">
-        <div className="header__title">Pronostico</div>
+        <div className="header__title">FootyProphet</div>
         {season !== null && displayRound !== null && (
           <div className="header__subtitle">
             {formatSeason(season)} · Serie A

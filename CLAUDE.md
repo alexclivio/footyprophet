@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-# Pronostico — project brief for Claude Code
+# FootyProphet — project brief for Claude Code
 
 Serie A football prediction game. Users predict the exact score of every match in a round,
-earn points when results come in, and compete on leaderboards. "Pronostico" is the code name;
-the final product name is not decided.
+earn points when results come in, and compete on leaderboards. The product name is **FootyProphet**
+(domain not decided yet; repo folder kept as `pronostico` for now).
 
 ## Who you're working with
 
@@ -27,7 +27,7 @@ the final product name is not decided.
 - Monorepo with npm workspaces:
   - `apps/api`: Express 5 + TypeScript, run with `tsx` in dev
   - `apps/web`: React 19 + TypeScript + Vite
-  - `packages/shared` (`@pronostico/shared`): types shared by api and web; exports `./src/index.ts` directly, no build step
+  - `packages/shared` (`@footyprophet/shared`): types shared by api and web; exports `./src/index.ts` directly, no build step
 - Database: Postgres on Neon, accessed with **Drizzle ORM** + the **`pg`** (node-postgres) driver.
   - Use `pg`, NOT `@neondatabase/serverless`: we need interactive transactions (banker swap).
   - Schema changes: `drizzle-kit generate`, then `drizzle-kit migrate`. Never `drizzle-kit push`.

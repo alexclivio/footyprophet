@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { MatchStatus } from '@pronostico/shared';
+import type { MatchStatus } from '@footyprophet/shared';
 import { db } from '../db/index';
 import { matches, teams } from '../db/schema';
 

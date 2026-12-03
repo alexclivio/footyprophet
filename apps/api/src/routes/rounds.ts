@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { Router, type Request, type Response } from 'express';
-import type { CurrentRoundResponse, MatchDto, OpenRoundResponse, RoundMatchesResponse } from '@pronostico/shared';
+import type { CurrentRoundResponse, MatchDto, OpenRoundResponse, RoundMatchesResponse } from '@footyprophet/shared';
 import { db } from '../db/index';
 import { matches, teams } from '../db/schema';
 

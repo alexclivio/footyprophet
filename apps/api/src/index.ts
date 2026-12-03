@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import express, { type Express, type Request, type Response } from 'express';
-import type { HealthResponse } from '@pronostico/shared';
+import type { HealthResponse } from '@footyprophet/shared';
 import { syncFixtures } from './jobs/syncFixtures';
 import roundsRouter from './routes/rounds';
 

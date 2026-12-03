@@ -1,5 +1,5 @@
 {
-  "name": "@pronostico/web",
+  "name": "@footyprophet/web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -12,7 +12,7 @@
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@pronostico/shared": "*"
+    "@footyprophet/shared": "*"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
