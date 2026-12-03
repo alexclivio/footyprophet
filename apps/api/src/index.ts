@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { type Express, type Request, type Response } from 'express';
 import type { HealthResponse } from '@pronostico/shared';
 import { syncFixtures } from './jobs/syncFixtures';
+import roundsRouter from './routes/rounds';
 
 const app: Express = express();
 app.use(express.json());
@@ -9,6 +10,8 @@ app.use(express.json());
 app.get('/api/health', (_req: Request, res: Response<HealthResponse>) => {
   res.json({ ok: true });
 });
+
+app.use('/api', roundsRouter);
 
 app.post('/api/jobs/sync-fixtures', async (req: Request, res: Response) => {
   const secret = process.env.JOB_SECRET;
