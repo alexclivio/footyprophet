@@ -1,0 +1,18 @@
+name: Sync fixtures
+
+on:
+  schedule:
+    - cron: '0 4 * * *'   # 4 AM UTC daily
+  workflow_dispatch:        # also triggerable from the Actions tab
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Sync Serie A fixtures
+        run: |
+          curl -sS --fail-with-body \
+            --retry 1 --retry-delay 30 --max-time 120 \
+            -X POST https://footyprophet-api.onrender.com/api/jobs/sync-fixtures \
+            -H "x-job-secret: ${{ secrets.JOB_SECRET }}"
