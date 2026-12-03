@@ -1,0 +1,181 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# Pronostico — project brief for Claude Code
+
+Serie A football prediction game. Users predict the exact score of every match in a round,
+earn points when results come in, and compete on leaderboards. "Pronostico" is the code name;
+the final product name is not decided.
+
+## Who you're working with
+
+- Alex is the owner. He is building this to ship a live portfolio app for his job search
+  (targeting TypeScript/React/Node roles) and wants it done fast.
+- Claude writes most of the code. Alex runs it, reads it and asks questions.
+- He must be able to explain every part in interviews. After each feature, give a short
+  plain-English summary: what you built, how it works, and why you made any non-obvious choice.
+- Assume little database/SQL background: briefly explain database concepts when they come up.
+- Prefer simple, readable code over clever code. No new libraries without a one-line reason.
+- The decisions below were made deliberately. Don't change them silently. If one causes a
+  problem, stop and explain the trade-off before deviating.
+- Keep `docs/decisions.md` up to date (create it if missing): one short entry per significant
+  decision (what, why, alternatives). It becomes README and interview material.
+
+## Stack
+
+- Monorepo with npm workspaces:
+  - `apps/api`: Express 5 + TypeScript, run with `tsx` in dev
+  - `apps/web`: React 19 + TypeScript + Vite
+  - `packages/shared` (`@pronostico/shared`): types shared by api and web; exports `./src/index.ts` directly, no build step
+- Database: Postgres on Neon, accessed with **Drizzle ORM** + the **`pg`** (node-postgres) driver.
+  - Use `pg`, NOT `@neondatabase/serverless`: we need interactive transactions (banker swap).
+  - Schema changes: `drizzle-kit generate`, then `drizzle-kit migrate`. Never `drizzle-kit push`.
+    Commit the `apps/api/drizzle/` migration folder.
+  - camelCase in TypeScript, snake_case column names in Postgres.
+- Auth: **Better Auth** (self-hosted library inside the Express app) with **Google** login only.
+  Neon's own "Neon Auth" is OFF and must stay off.
+- Football data: **football-data.org v4**, free tier. Competition code `SA`. Limit is 10 requests/minute.
+  Scores are delayed on the free tier, which is fine: we only need final scores.
+- Hosting plan: web on Vercel, rewriting `/api/*` to the API (same-origin, so cookies work);
+  API on a free Node host; database on Neon.
+
+## Repo conventions
+
+- Run npm commands from the repo root and target a package with `-w`, e.g. `npm run dev -w apps/api`.
+- TypeScript is pinned to **6.0.3** repo-wide via `overrides` in the root `package.json`.
+  TypeScript 7 breaks typescript-eslint. Don't upgrade it.
+- `strict: true` everywhere. Use `import type` for type-only imports.
+- Env vars live in `apps/api/.env` (gitignored). Keep `apps/api/.env.example` in sync (names only).
+  Variables: `PORT`, `DATABASE_URL`, `FOOTBALL_DATA_TOKEN`, plus later Better Auth / Google /
+  job secret vars.
+- `import "dotenv/config"` must be the first import in the API entry point.
+- Port: API on `Number(process.env.PORT) || 3001`. Vite dev proxy: `/api` → `http://localhost:3001`.
+- Web uses `fetch` (no axios). Wrap it in a small typed helper that checks `response.ok`.
+- Validate incoming request bodies at runtime (Zod). Types alone don't validate external data.
+- The shell is zsh: avoid unmatched globs in commands (e.g. `rm -rf packages/*/node_modules`).
+- No test runner is configured yet (planned in step 9 for scoring/locking logic).
+- Useful commands:
+  - `npm run dev -w apps/api` / `npm run dev -w apps/web`
+  - `npm run typecheck -w apps/api`
+  - `npm run lint -w apps/web` / `npm run build -w apps/web` (the build also typechecks)
+  - `npm run preview -w apps/web`
+  - `npm run db:generate -w apps/api` / `npm run db:migrate -w apps/api`
+
+## Game rules (source of truth)
+
+- **Serie A only.** A "round" = a Serie A matchday (`matchday` in the API).
+- **Predictions:** for each match the user enters an exact score (home goals, away goals).
+  Both are required, integers 0–20. The outcome (home/draw/away) is derived from the score.
+- **Scoring per match:** wrong outcome 0, correct outcome 1, exact score 3. No goal-difference tier.
+- **Banker:** each user may mark one match per round as their banker. It doubles that match's
+  points (max 6). Enforced by the database (see the data model).
+- **Locking:** each match locks at its own kickoff. This is enforced on the server: reject
+  create/update/banker changes when `now >= kickoff_at`. The banker can't be moved off or onto
+  a started match.
+- **Prediction window:** a match is open for predictions as soon as it's in our database
+  with a kickoff time. "Round" is a grouping for display, not a gate.
+- **Postponed matches** keep their original round. Points from a late-played match count
+  toward that original round.
+- **Cancelled/awarded matches:** void. Predictions score 0 and don't count. (Tentative; confirm
+  with Alex if it matters.)
+- **Current round** = the highest round whose earliest kickoff has passed (round 1 if none).
+  Compute it; never store it. It must react to rescheduled fixtures.
+- **Leaderboards:** always computed from `predictions.points`. Never stored as running totals.
+  - Two views: **Season** and **Round**. The Round view shows the current round and updates
+    as each match is scored. It switches to the next round when that round's first match kicks off.
+    A dropdown lets users browse past rounds.
+  - Tiebreakers: total points → number of exact scores → number of correct outcomes →
+    shared rank (equal values share a position).
+  - Only users with at least one prediction appear.
+  - Always show the signed-in user's own row (pinned) even if outside the visible list.
+  - Late joiners start at 0 on the season board. The round board gives everyone a fresh start.
+- **Access:** fixtures, results and leaderboards are public. Login is required only to predict.
+
+## Data model (Postgres)
+
+Already written in `apps/api/src/db/schema.ts` (check whether it has been migrated yet):
+
+- `teams`: `id` (identity PK), `external_id` (unique, the API's team id), `name`, `short_name`,
+  `crest_url` (nullable). Teams are never deleted; promoted teams are added as new rows.
+- `matches`: `id`, `external_id` (unique), `season` (int, start year e.g. 2026), `round` (int),
+  `home_team_id` / `away_team_id` (FK → teams), `kickoff_at` (timestamptz),
+  `status` enum `match_status` (`scheduled | postponed | finished | cancelled`, default `scheduled`),
+  `home_score` / `away_score` (nullable), `scored_at` (nullable; set when points are calculated).
+  Index on `(season, round)`.
+
+Still to build:
+
+- Better Auth's own tables (`user`, `session`, `account`, …) with an extra required, unique
+  **`username`** field on the user. The user picks a username on first login.
+  Never show real Google names publicly.
+- `predictions`: `id`, `user_id` (FK → user), `match_id` (FK → matches),
+  `season` + `round` (copied from the match on insert; matches never change round),
+  `home_goals` / `away_goals` (NOT NULL, CHECK 0–20), `is_banker` (bool, default false),
+  `points` (nullable until scored), `result` (`exact | outcome | miss`, nullable until scored),
+  timestamps.
+  - `UNIQUE (user_id, match_id)`
+  - Partial unique index: one banker per user per round:
+    `UNIQUE (user_id, season, round) WHERE is_banker`
+
+## API
+
+Public:
+- `GET /api/health`
+- `GET /api/rounds/current` → `{ season, round }`
+- `GET /api/rounds/:season/:round/matches`: fixtures, kickoff, status, scores. If the request
+  is signed in, also include the user's prediction per match and the lock state.
+- `GET /api/leaderboard/season?season=` and `GET /api/leaderboard/round?season=&round=`:
+  include the signed-in user's own row when signed in.
+
+Signed in:
+- `/api/auth/*`: handled by Better Auth
+- `GET /api/me`, `PATCH /api/me` (`{ username }`)
+- `PUT /api/matches/:id/prediction` (`{ homeGoals, awayGoals }`): upsert; **409** if kicked off
+- `PUT /api/rounds/:season/:round/banker` (`{ matchId }`): in one transaction, clear the old
+  banker and set the new one
+
+Jobs (protected by a secret header; triggered on a schedule by GitHub Actions; must be
+**idempotent**: running twice changes nothing):
+- `POST /api/jobs/sync-fixtures`: about daily. Upsert Serie A teams and matches by `external_id`.
+  Catches postponements and kickoff changes.
+- `POST /api/jobs/score-results`: every ~15 min. For matches past kickoff + ~2h and not yet
+  scored, fetch the final score. If finished, store the score, compute every prediction's
+  `points` and `result` (banker doubles), and set `scored_at`. Recalculating a match must also
+  work (corrected results).
+
+## Web app
+
+- Mobile-first, works well on a phone browser. No native app.
+- Predictions **autosave** per match, with a small "saved ✓" indicator. Score entry uses +/−
+  steppers starting at 0-0.
+- Matches that have kicked off are shown locked (the server still enforces it).
+- Leaderboard page with Season / Round tabs. While a round is in progress, poll about every 60s
+  (no websockets).
+- Alex has delegated UI design to Claude: aim for a clean, modern, football-flavored look.
+
+## Build order and status
+
+1. ✅ Monorepo scaffold: api `/api/health` with shared `HealthResponse` type, web fetching it
+   through the Vite proxy, TypeScript pinned.
+2. ⏳ Database: `schema.ts` has `teams` + `matches`. Remaining: verify/create `src/db/index.ts`
+   (drizzle + pg using `DATABASE_URL`, throw if missing), `drizzle.config.ts`, the `db:generate` /
+   `db:migrate` scripts, then generate + migrate and confirm the tables exist in Neon.
+   (Some of this may already be done; check the repo first.)
+3. Fixture sync job: football-data.org → `teams` + `matches`.
+4. Read endpoints + matches page (round view).
+5. **Deploy early**, before auth: Vercel (with the `/api` rewrite) + API host + Neon. Confirm
+   cookies/same-origin work in production.
+6. Auth: Better Auth + Google + choosing a username.
+7. Predictions: upsert endpoint, banker endpoint, server-side locking, autosave UI.
+8. Scoring job + both leaderboards + GitHub Actions schedules.
+9. Polish: UI design pass, tests for the scoring/locking logic, README (from `docs/decisions.md`),
+   demo video.
+
+Target: playable v1 (steps 2–8) live by mid/late December; polish in early January.
+
+## Out of scope for v1
+
+Private/custom leagues (the likely next feature, so keep leaderboard queries filterable),
+goal-difference scoring tier, live in-match scores, native mobile app, other competitions,
+monetization, betting odds.
