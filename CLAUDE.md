@@ -47,8 +47,7 @@ the final product name is not decided.
   TypeScript 7 breaks typescript-eslint. Don't upgrade it.
 - `strict: true` everywhere. Use `import type` for type-only imports.
 - Env vars live in `apps/api/.env` (gitignored). Keep `apps/api/.env.example` in sync (names only).
-  Variables: `PORT`, `DATABASE_URL`, `FOOTBALL_DATA_TOKEN`, plus later Better Auth / Google /
-  job secret vars.
+  Variables: `PORT`, `DATABASE_URL`, `FOOTBALL_DATA_TOKEN`, `JOB_SECRET`, plus later Better Auth / Google vars.
 - `import "dotenv/config"` must be the first import in the API entry point.
 - Port: API on `Number(process.env.PORT) || 3001`. Vite dev proxy: `/api` → `http://localhost:3001`.
 - Web uses `fetch` (no axios). Wrap it in a small typed helper that checks `response.ok`.
@@ -60,7 +59,8 @@ the final product name is not decided.
   - `npm run typecheck -w apps/api`
   - `npm run lint -w apps/web` / `npm run build -w apps/web` (the build also typechecks)
   - `npm run preview -w apps/web`
-  - `npm run db:generate -w apps/api` / `npm run db:migrate -w apps/api`
+  - `npm run db:generate -w apps/api -- --name <description>` / `npm run db:migrate -w apps/api`
+  - `npm run sync:fixtures -w apps/api`
 
 ## Game rules (source of truth)
 
@@ -158,11 +158,10 @@ Jobs (protected by a secret header; triggered on a schedule by GitHub Actions; m
 
 1. ✅ Monorepo scaffold: api `/api/health` with shared `HealthResponse` type, web fetching it
    through the Vite proxy, TypeScript pinned.
-2. ⏳ Database: `schema.ts` has `teams` + `matches`. Remaining: verify/create `src/db/index.ts`
-   (drizzle + pg using `DATABASE_URL`, throw if missing), `drizzle.config.ts`, the `db:generate` /
-   `db:migrate` scripts, then generate + migrate and confirm the tables exist in Neon.
-   (Some of this may already be done; check the repo first.)
-3. Fixture sync job: football-data.org → `teams` + `matches`.
+2. ✅ Database: schema, Drizzle connection (`src/db/index.ts`), `drizzle.config.ts`, `db:generate` /
+   `db:migrate` scripts. Migration `0000_premium_juggernaut.sql` applied to Neon.
+3. ✅ Fixture sync job: `POST /api/jobs/sync-fixtures` (protected by `x-job-secret` header);
+   `npm run sync:fixtures` for manual runs. Upserts teams + matches from football-data.org v4 `/competitions/SA/matches`.
 4. Read endpoints + matches page (round view).
 5. **Deploy early**, before auth: Vercel (with the `/api` rewrite) + API host + Neon. Confirm
    cookies/same-origin work in production.
