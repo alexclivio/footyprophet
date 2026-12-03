@@ -8,6 +8,13 @@
       "when": 1796272251209,
       "tag": "0000_premium_juggernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796333520000,
+      "tag": "0001_add-auth-tables",
+      "breakpoints": true
     }
   ]
 }

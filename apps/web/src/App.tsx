@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { MatchDto, OpenRoundResponse, RoundMatchesResponse } from '@footyprophet/shared';
+import type { MatchDto, MeResponse, OpenRoundResponse, RoundMatchesResponse } from '@footyprophet/shared';
 import { apiFetch } from './api';
+import { authClient } from './auth-client';
 import './App.css';
 
 const MAX_ROUND = 38;
@@ -76,12 +77,52 @@ function MatchCard({ match, roundState }: { match: MatchDto; roundState: RoundSt
 }
 
 export default function App() {
+  // undefined = not yet checked, null = not signed in, object = signed in
+  const [currentUser, setCurrentUser] = useState<MeResponse | null | undefined>(undefined);
+  const [usernameInput, setUsernameInput] = useState('');
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [usernameSubmitting, setUsernameSubmitting] = useState(false);
+
   const [season, setSeason] = useState<number | null>(null);
   const [openRound, setOpenRound] = useState<number | null>(null);
   const [displayRound, setDisplayRound] = useState<number | null>(getUrlRound());
   const [roundMatches, setRoundMatches] = useState<RoundMatchesResponse>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Check sign-in status once on mount
+  useEffect(() => {
+    apiFetch<MeResponse>('/api/me')
+      .then(me => setCurrentUser(me))
+      .catch(() => setCurrentUser(null));
+  }, []);
+
+  async function handleSignIn() {
+    await authClient.signIn.social({ provider: 'google', callbackURL: '/' });
+  }
+
+  async function handleSignOut() {
+    await authClient.signOut();
+    setCurrentUser(null);
+  }
+
+  async function handleChooseUsername(e: React.FormEvent) {
+    e.preventDefault();
+    setUsernameError(null);
+    setUsernameSubmitting(true);
+    try {
+      const updated = await apiFetch<MeResponse>('/api/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: usernameInput }),
+      });
+      setCurrentUser(updated);
+    } catch (err) {
+      setUsernameError(err instanceof Error ? err.message : 'Something went wrong');
+    } finally {
+      setUsernameSubmitting(false);
+    }
+  }
 
   // On mount: resolve open round, then set the display round from URL or open round
   useEffect(() => {
@@ -156,12 +197,50 @@ export default function App() {
     <>
       <header className="header">
         <div className="header__title">FootyProphet</div>
-        {season !== null && displayRound !== null && (
-          <div className="header__subtitle">
-            {formatSeason(season)} · Serie A
-          </div>
-        )}
+        <div className="header__right">
+          {season !== null && displayRound !== null && (
+            <span className="header__subtitle">{formatSeason(season)} · Serie A</span>
+          )}
+          {currentUser === undefined && null}
+          {currentUser === null && (
+            <button className="btn btn--auth" onClick={handleSignIn}>
+              Sign in with Google
+            </button>
+          )}
+          {currentUser !== null && currentUser !== undefined && (
+            <div className="header__user">
+              {currentUser.username && (
+                <span className="header__username">@{currentUser.username}</span>
+              )}
+              <button className="btn btn--auth btn--signout" onClick={handleSignOut}>
+                Sign out
+              </button>
+            </div>
+          )}
+        </div>
       </header>
+
+      {currentUser !== null && currentUser !== undefined && currentUser.username === null && (
+        <div className="username-banner">
+          <form className="username-form" onSubmit={handleChooseUsername}>
+            <span className="username-banner__label">Choose a username to start predicting:</span>
+            <input
+              className="username-form__input"
+              type="text"
+              placeholder="e.g. alex123"
+              value={usernameInput}
+              onChange={e => setUsernameInput(e.target.value)}
+              minLength={3}
+              maxLength={20}
+              required
+            />
+            <button className="btn" type="submit" disabled={usernameSubmitting}>
+              {usernameSubmitting ? 'Saving…' : 'Save'}
+            </button>
+            {usernameError && <span className="username-form__error">{usernameError}</span>}
+          </form>
+        </div>
+      )}
 
       <main className="main">
         {displayRound !== null && (

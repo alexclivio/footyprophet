@@ -29,3 +29,9 @@ export interface MatchDto {
 }
 
 export type RoundMatchesResponse = MatchDto[];
+
+export interface MeResponse {
+  id: string;
+  email: string;
+  username: string | null; // null until the user picks one after first login
+}
