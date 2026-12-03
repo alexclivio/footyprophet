@@ -51,7 +51,10 @@ earn points when results come in, and compete on leaderboards. The product name 
   TypeScript 7 breaks typescript-eslint. Don't upgrade it.
 - `strict: true` everywhere. Use `import type` for type-only imports.
 - Env vars live in `apps/api/.env` (gitignored). Keep `apps/api/.env.example` in sync (names only).
-  Variables: `PORT`, `DATABASE_URL`, `FOOTBALL_DATA_TOKEN`, `JOB_SECRET`, plus later Better Auth / Google vars.
+  Variables: `PORT`, `DATABASE_URL`, `FOOTBALL_DATA_TOKEN`, `JOB_SECRET`, `BETTER_AUTH_SECRET`,
+  `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+  `BETTER_AUTH_URL` differs by environment: `http://localhost:5173` locally,
+  `https://footyprophet.vercel.app` on Render.
 - `import "dotenv/config"` must be the first import in the API entry point.
 - Port: API on `Number(process.env.PORT) || 3001`. Vite dev proxy: `/api` → `http://localhost:3001`.
 - Web uses `fetch` (no axios). Wrap it in a small typed helper that checks `response.ok`.
@@ -124,11 +127,14 @@ Already written in `apps/api/src/db/schema.ts` (check whether it has been migrat
   `home_score` / `away_score` (nullable), `scored_at` (nullable; set when points are calculated).
   Index on `(season, round)`.
 
+Already built (migration `0001_add-auth-tables` applied):
+
+- Better Auth's tables (`user`, `session`, `account`, `verification`) with an extra nullable
+  unique `username` column on `user`. Null until the user picks one on first login.
+  Never show real Google names publicly; always use `username`.
+
 Still to build:
 
-- Better Auth's own tables (`user`, `session`, `account`, …) with an extra required, unique
-  **`username`** field on the user. The user picks a username on first login.
-  Never show real Google names publicly.
 - `predictions`: `id`, `user_id` (FK → user), `match_id` (FK → matches),
   `season` + `round` (copied from the match on insert; matches never change round),
   `home_goals` / `away_goals` (NOT NULL, CHECK 0–20), `is_banker` (bool, default false),
@@ -185,12 +191,22 @@ Jobs (protected by a secret header; triggered on a schedule by GitHub Actions; m
 4. ✅ Read endpoints (`GET /api/rounds/current`, `GET /api/rounds/open`, `GET /api/rounds/:season/:round/matches`) + matches page with round navigation, URL routing (`/round/:n`), and three round states (past / open / future).
 5. ✅ Deploy: Vercel (web, repo root, `/api/*` rewrite to Render) + Render free tier (API) + Neon.
 6. ✅ Auth: Better Auth + Google + username picker. Migration `0001_add-auth-tables` applied.
-7. Predictions: upsert endpoint, banker endpoint, server-side locking, autosave UI.
+7. ⏳ **Next — Predictions**: upsert endpoint, banker endpoint, server-side locking, autosave UI.
 8. Scoring job + both leaderboards + GitHub Actions schedules.
 9. Polish: UI design pass, tests for the scoring/locking logic, README (from `docs/decisions.md`),
    demo video.
 
 Target: playable v1 (steps 2–8) live by mid/late December; polish in early January.
+
+## Open items and known issues
+
+- **Dev and production share the same Neon database.** There is currently only one database;
+  local dev writes to the same tables as production. This is fine while there are no real users,
+  but before launch (or before anyone else joins): create a Neon branch (`dev` branch from the
+  Neon console) and point `DATABASE_URL` in `apps/api/.env` at the branch. The branch is a
+  copy-on-write fork — it starts with the same data and migrations but diverges from there.
+  Do NOT run migrations locally until this is set up, as they apply to the shared production DB.
+- **UI polish backlog** — see section below; to be addressed in step 9.
 
 ## UI polish backlog
 
