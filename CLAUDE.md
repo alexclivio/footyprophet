@@ -179,8 +179,8 @@ Jobs (protected by a secret header; triggered on a schedule by GitHub Actions; m
 3. ✅ Fixture sync job: `POST /api/jobs/sync-fixtures` (protected by `x-job-secret` header);
    `npm run sync:fixtures` for manual runs. Upserts teams + matches from football-data.org v4 `/competitions/SA/matches`.
 4. ✅ Read endpoints (`GET /api/rounds/current`, `GET /api/rounds/open`, `GET /api/rounds/:season/:round/matches`) + matches page with round navigation, URL routing (`/round/:n`), and three round states (past / open / future).
-5. **Deploy early**, before auth: Vercel (with the `/api` rewrite) + API host + Neon. Confirm
-   cookies/same-origin work in production.
+5. ⏳ **Next — Deploy early**, before auth: Vercel (with the `/api` rewrite) + API host + Neon.
+   Confirm cookies/same-origin work in production.
 6. Auth: Better Auth + Google + choosing a username.
 7. Predictions: upsert endpoint, banker endpoint, server-side locking, autosave UI.
 8. Scoring job + both leaderboards + GitHub Actions schedules.
