@@ -1,0 +1,18 @@
+name: Score results
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'  # every 15 minutes
+  workflow_dispatch:          # also triggerable from the Actions tab
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Score Serie A results
+        run: |
+          curl -sS --fail-with-body \
+            --retry 1 --retry-delay 30 --max-time 120 \
+            -X POST https://footyprophet-api.onrender.com/api/jobs/score-results \
+            -H "x-job-secret: ${{ secrets.JOB_SECRET }}"

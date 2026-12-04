@@ -4,6 +4,7 @@ import { toNodeHandler } from 'better-auth/node';
 import type { HealthResponse } from '@footyprophet/shared';
 import { auth } from './auth/index';
 import { syncFixtures } from './jobs/syncFixtures';
+import { scoreResults } from './jobs/scoreResults';
 import meRouter from './routes/me';
 import predictionsRouter from './routes/predictions';
 import roundsRouter from './routes/rounds';
@@ -24,13 +25,24 @@ app.use('/api', roundsRouter);
 app.use('/api', meRouter);
 app.use('/api', predictionsRouter);
 
-app.post('/api/jobs/sync-fixtures', async (req: Request, res: Response) => {
+function requireJobSecret(req: Request, res: Response): boolean {
   const secret = process.env.JOB_SECRET;
   if (!secret || req.headers['x-job-secret'] !== secret) {
     res.status(401).json({ error: 'Unauthorized' });
-    return;
+    return false;
   }
+  return true;
+}
+
+app.post('/api/jobs/sync-fixtures', async (req: Request, res: Response) => {
+  if (!requireJobSecret(req, res)) return;
   const result = await syncFixtures();
+  res.json({ ok: true, ...result });
+});
+
+app.post('/api/jobs/score-results', async (req: Request, res: Response) => {
+  if (!requireJobSecret(req, res)) return;
+  const result = await scoreResults();
   res.json({ ok: true, ...result });
 });
 

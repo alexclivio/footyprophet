@@ -10,6 +10,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "sync:fixtures": "tsx src/scripts/syncFixtures.ts",
+    "score:results": "tsx src/scripts/scoreResults.ts",
     "test": "vitest run"
   },
   "dependencies": {
