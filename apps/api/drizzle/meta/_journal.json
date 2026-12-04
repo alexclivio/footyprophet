@@ -15,6 +15,13 @@
       "when": 1796333520000,
       "tag": "0001_add-auth-tables",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796347245848,
+      "tag": "0002_add-predictions-table",
+      "breakpoints": true
     }
   ]
 }

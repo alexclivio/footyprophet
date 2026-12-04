@@ -1,4 +1,5 @@
-import { boolean, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const matchStatus = pgEnum('match_status', [
   'scheduled',
@@ -83,4 +84,30 @@ export const matches = pgTable('matches', {
   scoredAt: timestamp('scored_at', { withTimezone: true }),
 }, (table) => [
   index('matches_season_round_idx').on(table.season, table.round),
+]);
+
+// ── Prediction tables ─────────────────────────────────────────────────────────
+
+export const predictionResult = pgEnum('prediction_result', ['exact', 'outcome', 'miss']);
+
+export const predictions = pgTable('predictions', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  matchId: integer('match_id').notNull().references(() => matches.id, { onDelete: 'cascade' }),
+  season: integer('season').notNull(),
+  round: integer('round').notNull(),
+  homeGoals: integer('home_goals').notNull(),
+  awayGoals: integer('away_goals').notNull(),
+  isBanker: boolean('is_banker').notNull().default(false),
+  points: integer('points'),
+  result: predictionResult('result'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('predictions_user_match_idx').on(table.userId, table.matchId),
+  uniqueIndex('predictions_one_banker_idx')
+    .on(table.userId, table.season, table.round)
+    .where(sql`${table.isBanker} = true`),
+  check('home_goals_range', sql`${table.homeGoals} >= 0 AND ${table.homeGoals} <= 20`),
+  check('away_goals_range', sql`${table.awayGoals} >= 0 AND ${table.awayGoals} <= 20`),
 ]);

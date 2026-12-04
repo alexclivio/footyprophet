@@ -1,4 +1,5 @@
 export type MatchStatus = "scheduled" | "postponed" | "finished" | "cancelled";
+export type PredictionResult = "exact" | "outcome" | "miss";
 
 export type HealthResponse = { ok: boolean };
 
@@ -17,6 +18,14 @@ export interface TeamDto {
   crestUrl: string | null;
 }
 
+export interface PredictionDto {
+  homeGoals: number;
+  awayGoals: number;
+  isBanker: boolean;
+  points: number | null;
+  result: PredictionResult | null;
+}
+
 export interface MatchDto {
   id: number;
   round: number;
@@ -26,6 +35,8 @@ export interface MatchDto {
   awayTeam: TeamDto;
   homeScore: number | null;
   awayScore: number | null;
+  isLocked: boolean;             // server-computed: now >= kickoffAt
+  prediction: PredictionDto | null; // null if not signed in or no prediction yet
 }
 
 export type RoundMatchesResponse = MatchDto[];

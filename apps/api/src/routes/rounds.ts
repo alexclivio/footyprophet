@@ -1,9 +1,11 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { Router, type Request, type Response } from 'express';
+import { fromNodeHeaders } from 'better-auth/node';
 import type { CurrentRoundResponse, MatchDto, OpenRoundResponse, RoundMatchesResponse } from '@footyprophet/shared';
+import { auth } from '../auth/index';
 import { db } from '../db/index';
-import { matches, teams } from '../db/schema';
+import { matches, predictions, teams } from '../db/schema';
 
 const router = Router();
 
@@ -97,6 +99,10 @@ router.get('/rounds/:season/:round/matches', async (req: Request, res: Response)
     return;
   }
 
+  // Optional auth: include predictions if signed in
+  const sess = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+  const userId = sess?.user.id;
+
   const homeTeam = alias(teams, 'home_team');
   const awayTeam = alias(teams, 'away_team');
 
@@ -116,12 +122,25 @@ router.get('/rounds/:season/:round/matches', async (req: Request, res: Response)
       awayTeamName: awayTeam.name,
       awayTeamShortName: awayTeam.shortName,
       awayTeamCrestUrl: awayTeam.crestUrl,
+      predHomeGoals: predictions.homeGoals,
+      predAwayGoals: predictions.awayGoals,
+      predIsBanker: predictions.isBanker,
+      predPoints: predictions.points,
+      predResult: predictions.result,
     })
     .from(matches)
     .innerJoin(homeTeam, eq(matches.homeTeamId, homeTeam.id))
     .innerJoin(awayTeam, eq(matches.awayTeamId, awayTeam.id))
+    .leftJoin(
+      predictions,
+      userId
+        ? and(eq(predictions.matchId, matches.id), eq(predictions.userId, userId))
+        : sql`false`,
+    )
     .where(and(eq(matches.season, season), eq(matches.round, round)))
     .orderBy(matches.kickoffAt);
+
+  const now = new Date();
 
   const result: RoundMatchesResponse = rows.map((row): MatchDto => ({
     id: row.id,
@@ -130,6 +149,7 @@ router.get('/rounds/:season/:round/matches', async (req: Request, res: Response)
     status: row.status,
     homeScore: row.homeScore,
     awayScore: row.awayScore,
+    isLocked: now >= new Date(row.kickoffAt),
     homeTeam: {
       id: row.homeTeamId,
       name: row.homeTeamName,
@@ -142,6 +162,15 @@ router.get('/rounds/:season/:round/matches', async (req: Request, res: Response)
       shortName: row.awayTeamShortName,
       crestUrl: row.awayTeamCrestUrl,
     },
+    prediction: row.predHomeGoals !== null && row.predAwayGoals !== null
+      ? {
+          homeGoals: row.predHomeGoals,
+          awayGoals: row.predAwayGoals,
+          isBanker: row.predIsBanker ?? false,
+          points: row.predPoints,
+          result: row.predResult,
+        }
+      : null,
   }));
 
   res.json(result);
