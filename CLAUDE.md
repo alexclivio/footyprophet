@@ -70,6 +70,7 @@ earn points when results come in, and compete on leaderboards. The product name 
   - `npm run preview -w apps/web`
   - `npm run db:generate -w apps/api -- --name <description>` / `npm run db:migrate -w apps/api`
   - `npm run sync:fixtures -w apps/api`
+  - `npm run score:results -w apps/api`
   - `npm run test -w apps/api`
 
 ## Game rules (source of truth)
@@ -296,7 +297,17 @@ visible list when outside the top N, with their actual rank shown.
    (`finished` → "Full time", locked non-finished → "In progress", etc.); "This match has
    started · locked" shown when match kicks off mid-prediction; view-only past/future/signed-out
    views; Vitest integration tests for all prediction + banker edge cases (15 tests, all pass).
-8. ⏳ **Next — Scoring job** + both leaderboards + GitHub Actions schedules.
+8. ✅ Scoring job + leaderboards + GitHub Actions schedules:
+   - `scorePrediction()` pure function (exact=3, outcome=1, miss=0; ×2 for banker); 15 unit tests
+   - `POST /api/jobs/score-results`: fetches scores from football-data.org, scores predictions,
+     idempotent/recalculates on corrected results, voids cancelled/awarded matches
+   - GitHub Actions cron every 15 min (`.github/workflows/score-results.yml`)
+   - `GET /api/leaderboard/season?season=` and `/round?season=&round=`: aggregate points,
+     tiebreak exact→outcome→username, standard competition ranks, ownRow always returned
+   - Leaderboard page at `/leaderboard` and `/leaderboard/season`: Round/Season tabs, round picker
+     dropdown, desktop aside card, mobile pinned "You" row, 60s polling while round in progress
+   - Fixture cards show `+N pts` badge (green/amber/muted) and `Your pick: X–Y · Result` once scored
+   - `npm run score:results -w apps/api` for manual runs
 9. Polish: UI design pass, signed-out home page ✅, tests for the scoring/locking logic, README (from `docs/decisions.md`),
    demo video.
 

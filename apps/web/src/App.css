@@ -490,6 +490,14 @@ body {
   font-weight: 700;
   white-space: nowrap;
 }
+.pts-badge--banker {
+  background: var(--banker-bg);
+  color: var(--banker);
+}
+.pts-badge--muted {
+  background: var(--divider);
+  color: var(--muted);
+}
 
 /* Rows 2 & 3 — team + stepper/score */
 .card-row-team {
@@ -596,6 +604,7 @@ body {
 /* Pick line (locked/finished cards with a prediction) */
 .pick-line         { font-size: 13px; color: var(--muted); }
 .pick-line__result { color: var(--good); font-weight: 600; }
+.pick-line__banker { color: var(--banker); font-weight: 600; }
 
 /* ════════════════════════════════════════
    STATUS / LOADING

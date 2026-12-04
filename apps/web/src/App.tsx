@@ -322,14 +322,19 @@ function FixtureCard({ match }: { match: MatchDto }) {
     return formatKickoffForCard(match.kickoffAt);
   })();
 
-  const ptsText = match.prediction?.points != null ? `+${match.prediction.points} pts` : null;
+  const pts = match.prediction?.points ?? null;
+  const ptsText = pts !== null ? `+${pts} pts` : null;
+  const ptsBadgeClass =
+    pts === 6 ? 'pts-badge pts-badge--banker'
+    : pts === 3 ? 'pts-badge'
+    : 'pts-badge pts-badge--muted';
 
   const pickText = (() => {
     if (!match.prediction) return null;
-    const { homeGoals, awayGoals, result } = match.prediction;
+    const { homeGoals, awayGoals, result, isBanker } = match.prediction;
     if (homeGoals === null || awayGoals === null) return null;
     const r = result === 'exact' ? 'Exact' : result === 'outcome' ? 'Result' : result === 'miss' ? 'Miss' : null;
-    return { score: `${homeGoals}–${awayGoals}`, result: r };
+    return { score: `${homeGoals}–${awayGoals}`, result: r, isBanker };
   })();
 
   return (
@@ -337,7 +342,7 @@ function FixtureCard({ match }: { match: MatchDto }) {
       {/* Row 1: kickoff time + pts badge */}
       <div className="card-row-top">
         <span className="card-when">{whenText}</span>
-        {ptsText && <span className="pts-badge">{ptsText}</span>}
+        {ptsText && <span className={ptsBadgeClass}>{ptsText}</span>}
       </div>
 
       {/* Row 2: Home team + score.
@@ -372,6 +377,7 @@ function FixtureCard({ match }: { match: MatchDto }) {
       <div className="card-row-bottom">
         {pickText && (
           <span className="pick-line">
+            {pickText.isBanker && <span className="pick-line__banker">Banker ×2 · </span>}
             Your pick: {pickText.score}
             {pickText.result && <> · <span className="pick-line__result">{pickText.result}</span></>}
           </span>
