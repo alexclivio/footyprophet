@@ -1,0 +1,648 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ── Tokens (same palette as App.css) ── */
+:root {
+  --bg:            #F6F7F9;
+  --surface:       #FFFFFF;
+  --border:        #E3E6EA;
+  --divider:       #F0F2F4;
+  --text:          #0F172A;
+  --muted:         #5B6472;
+  --text2:         #4B5563;
+  --text3:         #374151;
+  --chip:          #E8EBEF;
+  --border2:       #D1D5DB;
+  --good-bg:       #ECFDF3;
+  --good:          #166534;
+  --banker:        #9A3412;
+  --accent-text:   #15803D;
+}
+
+[data-theme="dark"] {
+  --bg:            #0B1120;
+  --surface:       #111827;
+  --border:        #263041;
+  --divider:       #1C2533;
+  --text:          #F1F5F9;
+  --muted:         #A3ADBD;
+  --text2:         #CBD5E1;
+  --text3:         #D1D5DB;
+  --chip:          #1F2937;
+  --border2:       #374151;
+  --good-bg:       #052E1A;
+  --good:          #86EFAC;
+  --accent-text:   #4ADE80;
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+h1, h2, h3, p { margin: 0; }
+button { font-family: inherit; cursor: pointer; }
+a { text-decoration: none; }
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+}
+
+/* ════════════════════════════════════════
+   HEADER
+   ════════════════════════════════════════ */
+.hp-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.hp-header__inner {
+  height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hp-header__left {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.hp-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.hp-logo__badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #15803D;
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.hp-logo__name {
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.2px;
+}
+
+.hp-nav { display: none; }
+
+.hp-nav__link {
+  min-height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text3);
+}
+
+.hp-header__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Theme toggle (shared across mobile + desktop) */
+.hp-theme-btn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* Mobile: plain "Sign in" text link in header */
+.hp-header__signin-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text);
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+/* Desktop: outlined G-icon button in header (hidden on mobile) */
+.hp-header__signin-btn {
+  display: none;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* ── G placeholder icon ── */
+.hp-g {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex: none;
+}
+
+/* Used in desktop header button and mobile CTA */
+.hp-g--outlined {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border2);
+  font-size: 12px;
+  color: var(--text2);
+}
+
+/* Used in desktop header (smaller) */
+.hp-g--header {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border2);
+  font-size: 11px;
+  color: var(--text2);
+}
+
+/* Used in desktop hero green button */
+.hp-g--filled {
+  width: 22px;
+  height: 22px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--accent-text);
+}
+
+/* ════════════════════════════════════════
+   HERO SECTION
+   ════════════════════════════════════════ */
+.hp-hero {
+  background: var(--surface);
+}
+
+.hp-hero__inner {
+  padding: 28px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hp-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hp-badge {
+  align-self: flex-start;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--good-bg);
+  color: var(--good);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hp-h1 {
+  font-size: 34px;
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+
+.hp-desc {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text2);
+}
+
+/* CTA row */
+.hp-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Sign in with Google button — mobile: outlined full-width; desktop: green inline */
+.hp-cta__google {
+  height: 48px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  width: 100%;
+}
+
+/* Browse fixtures link — mobile: centered */
+.hp-cta__browse {
+  align-self: center;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hp-mobile-only { display: inline; }
+.hp-desktop-only { display: none; }
+
+/* Desktop preview card slot inside hero (hidden on mobile) */
+.hp-hero__preview--desktop { display: none; }
+
+/* ════════════════════════════════════════
+   HOW IT WORKS
+   ════════════════════════════════════════ */
+.hp-how {
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hp-how__title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.hp-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hp-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.hp-step__num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #15803D;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.hp-step h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hp-step p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* ════════════════════════════════════════
+   ROUND PREVIEW CARD
+   ════════════════════════════════════════ */
+
+/* Mobile wrapper: horizontal margins */
+.hp-preview-wrap--mobile {
+  display: block;
+  margin: 0 20px;
+}
+
+.hp-preview {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.hp-preview__header {
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.hp-preview__header h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hp-preview__header span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hp-preview__row {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--divider);
+}
+
+.hp-preview__teams {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hp-preview__team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hp-preview__chip {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--chip);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: hidden;
+}
+
+.hp-preview__chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hp-preview__team span:last-child {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.hp-preview__when {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: right;
+  white-space: pre-line;
+}
+
+.hp-preview__see-all {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+/* ════════════════════════════════════════
+   FOOTER
+   ════════════════════════════════════════ */
+.hp-footer {
+  margin-top: 20px;
+}
+
+.hp-footer p {
+  padding: 20px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ════════════════════════════════════════
+   DESKTOP (≥ 640px)
+   ════════════════════════════════════════ */
+@media (min-width: 640px) {
+
+  /* Header */
+  .hp-header__inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    height: auto;
+    padding: 12px 32px;
+  }
+
+  .hp-logo__badge { width: 30px; height: 30px; }
+  .hp-logo__name  { font-size: 18px; }
+
+  .hp-nav { display: flex; gap: 4px; }
+
+  .hp-header__right { gap: 12px; }
+
+  /* On desktop: show G button, hide plain text link */
+  .hp-header__signin-link { display: none; }
+  .hp-header__signin-btn  { display: flex; }
+
+  /* Hero */
+  .hp-hero {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hp-hero__inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 64px 32px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .hp-hero__copy {
+    flex: 1 1 420px;
+    min-width: 0;
+    gap: 20px;
+  }
+
+  .hp-badge {
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+
+  .hp-h1 {
+    font-size: 52px;
+    line-height: 1.05;
+    letter-spacing: -1.4px;
+  }
+
+  .hp-desc {
+    font-size: 18px;
+    line-height: 1.55;
+    max-width: 520px;
+  }
+
+  /* Desktop CTA: horizontal row */
+  .hp-cta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* Desktop Google button: green filled, auto-width */
+  .hp-cta__google {
+    width: auto;
+    padding: 0 20px;
+    border: none;
+    background: #15803D;
+    color: #FFFFFF;
+    justify-content: flex-start;
+  }
+
+  /* G icon inside desktop hero button: filled white circle */
+  .hp-cta__google .hp-g--outlined {
+    border: none;
+    background: var(--surface);
+    color: var(--accent-text);
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Browse fixtures: shorter label on desktop */
+  .hp-cta__browse {
+    align-self: auto;
+    padding: 0 12px;
+    font-weight: 600;
+  }
+
+  .hp-mobile-only  { display: none; }
+  .hp-desktop-only { display: inline; }
+
+  /* Desktop: show preview card INSIDE hero (right column) */
+  .hp-hero__preview--desktop {
+    display: block;
+    flex: 1 1 380px;
+    min-width: 0;
+    max-width: 460px;
+  }
+
+  /* Preview card: slightly larger on desktop */
+  .hp-hero__preview--desktop .hp-preview {
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+
+  .hp-hero__preview--desktop .hp-preview__header {
+    padding: 16px 20px;
+  }
+
+  .hp-hero__preview--desktop .hp-preview__header h2 {
+    font-size: 17px;
+  }
+
+  .hp-hero__preview--desktop .hp-preview__row {
+    padding: 14px 20px;
+  }
+
+  .hp-hero__preview--desktop .hp-preview__teams {
+    gap: 8px;
+  }
+
+  .hp-hero__preview--desktop .hp-preview__team {
+    gap: 10px;
+  }
+
+  .hp-hero__preview--desktop .hp-preview__chip {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* Mobile-only preview card section: hide on desktop */
+  .hp-preview-wrap--mobile { display: none; }
+
+  /* How it works */
+  .hp-how {
+    max-width: 1120px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 48px 32px;
+    gap: 24px;
+  }
+
+  .hp-how__title {
+    font-size: 24px;
+    letter-spacing: -0.3px;
+  }
+
+  .hp-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+
+  .hp-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .hp-step__num {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+
+  .hp-step h3 { font-size: 17px; }
+  .hp-step p  { font-size: 15px; line-height: 1.5; }
+
+  /* Footer */
+  .hp-footer {
+    margin-top: auto;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .hp-footer p {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 32px;
+    font-size: 13px;
+    text-align: left;
+  }
+}

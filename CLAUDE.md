@@ -288,7 +288,7 @@ visible list when outside the top N, with their actual rank shown.
 6. ✅ Auth: Better Auth + Google + username picker. Migration `0001_add-auth-tables` applied.
 7. ⏳ **Next — Predictions**: upsert endpoint, banker endpoint, server-side locking, autosave UI.
 8. Scoring job + both leaderboards + GitHub Actions schedules.
-9. Polish: UI design pass, tests for the scoring/locking logic, README (from `docs/decisions.md`),
+9. Polish: UI design pass, signed-out home page, tests for the scoring/locking logic, README (from `docs/decisions.md`),
    demo video.
 
 Target: playable v1 (steps 2–8) live by mid/late December; polish in early January.
