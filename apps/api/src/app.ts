@@ -8,6 +8,7 @@ import { scoreResults } from './jobs/scoreResults';
 import meRouter from './routes/me';
 import predictionsRouter from './routes/predictions';
 import roundsRouter from './routes/rounds';
+import leaderboardRouter from './routes/leaderboard';
 
 const app: Express = express();
 
@@ -24,6 +25,7 @@ app.get('/api/health', (_req: Request, res: Response<HealthResponse>) => {
 app.use('/api', roundsRouter);
 app.use('/api', meRouter);
 app.use('/api', predictionsRouter);
+app.use('/api', leaderboardRouter);
 
 function requireJobSecret(req: Request, res: Response): boolean {
   const secret = process.env.JOB_SECRET;

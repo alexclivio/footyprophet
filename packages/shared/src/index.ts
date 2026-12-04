@@ -46,3 +46,26 @@ export interface MeResponse {
   email: string;
   username: string | null; // null until the user picks one after first login
 }
+
+export interface LeaderboardEntry {
+  rank: number;
+  username: string;
+  points: number;
+  exactCount: number;
+  outcomeCount: number;
+  isOwnRow: boolean;
+}
+
+export interface LeaderboardMeta {
+  season: number;
+  totalPlayers: number;
+  round?: number;
+  playedMatches?: number;
+  totalMatches?: number;
+}
+
+export interface LeaderboardResponse {
+  rows: LeaderboardEntry[];
+  ownRow: LeaderboardEntry | null; // null when signed out or user has no predictions
+  meta: LeaderboardMeta;
+}
