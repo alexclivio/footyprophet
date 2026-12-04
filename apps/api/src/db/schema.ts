@@ -93,7 +93,7 @@ export const predictionResult = pgEnum('prediction_result', ['exact', 'outcome',
 export const predictions = pgTable('predictions', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
-  matchId: integer('match_id').notNull().references(() => matches.id, { onDelete: 'cascade' }),
+  matchId: integer('match_id').notNull().references(() => matches.id),
   season: integer('season').notNull(),
   round: integer('round').notNull(),
   homeGoals: integer('home_goals').notNull(),
@@ -102,8 +102,9 @@ export const predictions = pgTable('predictions', {
   points: integer('points'),
   result: predictionResult('result'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => [
+  index('predictions_match_id_idx').on(table.matchId),
   uniqueIndex('predictions_user_match_idx').on(table.userId, table.matchId),
   uniqueIndex('predictions_one_banker_idx')
     .on(table.userId, table.season, table.round)

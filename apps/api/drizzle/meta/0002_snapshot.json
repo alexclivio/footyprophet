@@ -1,5 +1,5 @@
 {
-  "id": "092d1565-22e4-4013-9946-0e168a464b76",
+  "id": "de6d0e4e-81b0-49f6-96f2-433222165a9e",
   "prevId": "c4139bf9-fb70-41d7-a4b0-e4179d6b7825",
   "version": "7",
   "dialect": "postgresql",
@@ -351,6 +351,21 @@
         }
       },
       "indexes": {
+        "predictions_match_id_idx": {
+          "name": "predictions_match_id_idx",
+          "columns": [
+            {
+              "expression": "match_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "predictions_user_match_idx": {
           "name": "predictions_user_match_idx",
           "columns": [
@@ -425,7 +440,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
