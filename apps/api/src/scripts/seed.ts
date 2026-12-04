@@ -2,14 +2,20 @@
  * Dev-only seed script.
  * Requires SEED_ALLOWED=true in .env.
  * Usage:
- *   npm run seed -w apps/api               # seed 8 fake users
- *   npm run seed -w apps/api -- --me alex  # also add predictions for real user "alex"
+ *   npm run seed -w apps/api                        # seed + score
+ *   npm run seed -w apps/api -- --me alex           # also add predictions for real user "alex"
+ *   npm run seed -w apps/api -- --skip-score        # seed only, score manually via the job endpoint
+ *   npm run seed -w apps/api -- --me alex --skip-score
+ *
+ * To score manually after --skip-score (API must be running on port 3001):
+ *   curl -s -X POST http://localhost:3001/api/jobs/score-results \
+ *     -H "x-job-secret: $(grep '^JOB_SECRET=' apps/api/.env | cut -d= -f2)"
  */
 import 'dotenv/config';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../db/index';
 import { matches, predictions, user } from '../db/schema';
-import { scorePrediction } from '../lib/scoreMatch';
+import { scoreResults } from '../jobs/scoreResults';
 
 // ── Safety guard ──────────────────────────────────────────────────────────────
 
@@ -32,6 +38,8 @@ const meArg = (() => {
   const idx = process.argv.indexOf('--me');
   return idx !== -1 ? (process.argv[idx + 1] ?? null) : null;
 })();
+
+const skipScore = process.argv.includes('--skip-score');
 
 // ── Seed user definitions ─────────────────────────────────────────────────────
 
@@ -63,8 +71,8 @@ const SEED_USERS = [
 // Expected leaderboard (season-wide):
 //   Rank 1: alice  15 pts  4 exact  0 outcome  (banker exact +6)
 //   Rank 2: bob    12 pts  4 exact  0 outcome
-//   Rank 3: carol   9 pts  3 exact  0 outcome  <-- tied on pts with dave, more exacts
-//   Rank 4: dave    9 pts  2 exact  3 outcome  <-- tied on pts with carol, fewer exacts; banker miss
+//   Rank 3: carol   9 pts  3 exact  0 outcome  <-- tied pts with dave, more exacts
+//   Rank 4: dave    9 pts  2 exact  3 outcome  <-- tied pts with carol, fewer exacts; banker miss
 //   Rank 5: eve     6 pts  2 exact  0 outcome  <-- tied with frank on everything
 //   Rank 5: frank   6 pts  2 exact  0 outcome  <-- (→ next rank is 7)
 //   Rank 7: grace   4 pts  0 exact  4 outcome
@@ -158,15 +166,24 @@ const matchRows = await db
     id: matches.id,
     round: matches.round,
     season: matches.season,
-    homeScore: matches.homeScore,
-    awayScore: matches.awayScore,
   })
   .from(matches)
   .where(inArray(matches.id, allMatchIds));
 
 const matchById = new Map(matchRows.map(m => [m.id, m]));
 
-// ── Step 4: build and insert predictions ──────────────────────────────────────
+// ── Step 4: clear scored_at on seed matches ───────────────────────────────────
+// scoreResults() skips matches where scored_at IS NOT NULL (unless scores changed).
+// Clearing it here forces the job to re-score all predictions for these matches,
+// including the new null-points rows we're about to insert.
+
+await db
+  .update(matches)
+  .set({ scoredAt: null })
+  .where(inArray(matches.id, allMatchIds));
+console.log(`  Cleared scored_at on ${allMatchIds.length} match(es) so the scoring job will pick them up.`);
+
+// ── Step 5: insert predictions (points and result left null) ──────────────────
 
 type PredictionInsert = {
   userId: string;
@@ -176,13 +193,13 @@ type PredictionInsert = {
   homeGoals: number;
   awayGoals: number;
   isBanker: boolean;
-  points: number | null;
-  result: 'exact' | 'outcome' | 'miss' | null;
+  points: null;
+  result: null;
   createdAt: Date;
   updatedAt: Date;
 };
 
-console.log('Inserting predictions for seed users...');
+console.log('Inserting predictions (unscored)...');
 
 for (const [userId, rows] of Object.entries(PRED_PLAN)) {
   const toInsert: PredictionInsert[] = [];
@@ -192,10 +209,6 @@ for (const [userId, rows] of Object.entries(PRED_PLAN)) {
       console.warn(`  WARN: match id=${matchId} not found in DB — skipping`);
       continue;
     }
-    const isScored = m.homeScore !== null && m.awayScore !== null;
-    const { points, result } = isScored
-      ? scorePrediction(home, away, m.homeScore!, m.awayScore!, isBanker)
-      : { points: null, result: null };
     toInsert.push({
       userId,
       matchId,
@@ -204,8 +217,8 @@ for (const [userId, rows] of Object.entries(PRED_PLAN)) {
       homeGoals: home,
       awayGoals: away,
       isBanker,
-      points,
-      result,
+      points: null,
+      result: null,
       createdAt: now,
       updatedAt: now,
     });
@@ -215,7 +228,7 @@ for (const [userId, rows] of Object.entries(PRED_PLAN)) {
   }
 }
 
-// ── Step 5: --me predictions ──────────────────────────────────────────────────
+// ── Step 6: --me predictions ──────────────────────────────────────────────────
 
 if (meArg) {
   console.log(`\nAdding predictions for --me "${meArg}"...`);
@@ -227,7 +240,6 @@ if (meArg) {
   if (!meUser) {
     console.error(`  ERROR: No user with username "${meArg}" found. Skipping --me.`);
   } else {
-    // Remove existing predictions for this user on the seed matches
     const mePredMatchIds = ME_PREDS.map(r => r[0]);
     await db
       .delete(predictions)
@@ -237,15 +249,10 @@ if (meArg) {
           inArray(predictions.matchId, mePredMatchIds),
         ),
       );
-
     const toInsert: PredictionInsert[] = [];
     for (const [matchId, home, away, isBanker] of ME_PREDS) {
       const m = matchById.get(matchId);
       if (!m) continue;
-      const isScored = m.homeScore !== null && m.awayScore !== null;
-      const { points, result } = isScored
-        ? scorePrediction(home, away, m.homeScore!, m.awayScore!, isBanker)
-        : { points: null, result: null };
       toInsert.push({
         userId: meUser.id,
         matchId,
@@ -254,35 +261,40 @@ if (meArg) {
         homeGoals: home,
         awayGoals: away,
         isBanker,
-        points,
-        result,
+        points: null,
+        result: null,
         createdAt: now,
         updatedAt: now,
       });
     }
     await db.insert(predictions).values(toInsert);
-    console.log(`  Added ${toInsert.length} predictions for "${meArg}".`);
+    console.log(`  Added ${toInsert.length} unscored predictions for "${meArg}".`);
   }
 }
 
-// ── Step 6: set scored_at on the seed matches ─────────────────────────────────
-// So the fixture cards show pts badges immediately without needing the scoring job.
+// ── Step 7: score via the same function the job endpoint uses ─────────────────
 
-const finishedMatchIds = matchRows
-  .filter(m => m.homeScore !== null && m.awayScore !== null)
-  .map(m => m.id);
-
-if (finishedMatchIds.length > 0) {
-  await db
-    .update(matches)
-    .set({ scoredAt: now })
-    .where(and(inArray(matches.id, finishedMatchIds), eq(matches.status, 'finished')));
-  console.log(`\nSet scored_at on ${finishedMatchIds.length} match(es).`);
+if (skipScore) {
+  console.log('\n--skip-score set. Predictions inserted but not scored.');
+  console.log('Trigger scoring manually while the API is running (port 3001):');
+  console.log();
+  console.log('  curl -s -X POST http://localhost:3001/api/jobs/score-results \\');
+  console.log('    -H "x-job-secret: $(grep \'^JOB_SECRET=\' apps/api/.env | cut -d= -f2)"');
+  console.log();
+} else {
+  console.log('\nScoring via scoreResults()...');
+  const { scored, voided } = await scoreResults();
+  console.log(`  Scored ${scored} match(es), voided ${voided}.`);
 }
 
-// ── Step 7: print expected vs actual table ────────────────────────────────────
+// ── Step 8: print expected vs actual table ────────────────────────────────────
 
 console.log('\n─── Expected vs actual points ───────────────────────────────\n');
+
+if (skipScore) {
+  console.log('(Scoring was skipped — all points will read 0 until the job runs)\n');
+}
+
 console.log('User          │ Pts │ Exact │ Outcome │ Notes');
 console.log('──────────────┼─────┼───────┼─────────┼────────────────────────');
 
@@ -297,17 +309,14 @@ const expected: Record<string, { pts: number; exact: number; outcome: number; no
   henry_seed: { pts:  0, exact: 0, outcome: 0, notes: 'No preds — absent' },
 };
 
-// Fetch actual from DB
 const allSeedUserIds = SEED_USERS.map(u => u.id);
 const actualPreds = await db
   .select({
     userId: predictions.userId,
-    username: user.username,
     points: predictions.points,
     result: predictions.result,
   })
   .from(predictions)
-  .innerJoin(user, eq(predictions.userId, user.id))
   .where(inArray(predictions.userId, allSeedUserIds));
 
 const actualByUser = new Map<string, { pts: number; exact: number; outcome: number }>();
@@ -322,9 +331,9 @@ for (const p of actualPreds) {
 for (const su of SEED_USERS) {
   const exp = expected[su.username];
   const act = actualByUser.get(su.id) ?? { pts: 0, exact: 0, outcome: 0 };
-  const ptsOk     = exp.pts     === act.pts     ? '✓' : `✗ (got ${act.pts})`;
-  const exactOk   = exp.exact   === act.exact   ? '✓' : `✗ (got ${act.exact})`;
-  const outcomeOk = exp.outcome === act.outcome ? '✓' : `✗ (got ${act.outcome})`;
+  const ptsOk     = skipScore ? '?' : (exp.pts     === act.pts     ? '✓' : `✗ (got ${act.pts})`);
+  const exactOk   = skipScore ? '?' : (exp.exact   === act.exact   ? '✓' : `✗ (got ${act.exact})`);
+  const outcomeOk = skipScore ? '?' : (exp.outcome === act.outcome ? '✓' : `✗ (got ${act.outcome})`);
   console.log(
     `${su.username.padEnd(13)} │ ${String(exp.pts).padStart(2)} ${ptsOk.padEnd(8)} │  ${exp.exact} ${exactOk.padEnd(8)} │    ${exp.outcome} ${outcomeOk.padEnd(8)} │ ${exp.notes}`,
   );
