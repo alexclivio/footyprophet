@@ -52,7 +52,6 @@ body {
   z-index: 50;
 }
 
-/* Logo badge */
 .header__logo {
   width: 34px;
   height: 34px;
@@ -68,7 +67,6 @@ body {
   flex-shrink: 0;
 }
 
-/* Left cluster: logo + wordmark + (desktop) nav */
 .header__left {
   display: flex;
   align-items: center;
@@ -83,7 +81,6 @@ body {
   white-space: nowrap;
 }
 
-/* Desktop nav links */
 .header__nav {
   display: none;
   align-items: center;
@@ -112,11 +109,8 @@ body {
   font-weight: 600;
 }
 
-.header__nav-link:not(.header__nav-link--active):hover {
-  color: var(--text);
-}
+.header__nav-link:not(.header__nav-link--active):hover { color: var(--text); }
 
-/* Right cluster */
 .header__right {
   display: flex;
   align-items: center;
@@ -124,7 +118,6 @@ body {
   flex-shrink: 0;
 }
 
-/* Desktop-only: username next to avatar */
 .header__username {
   display: none;
   font-size: 0.85rem;
@@ -133,9 +126,7 @@ body {
 }
 
 /* Avatar */
-.avatar-wrap {
-  position: relative;
-}
+.avatar-wrap { position: relative; }
 
 .avatar {
   width: 34px;
@@ -183,12 +174,8 @@ body {
   font-family: inherit;
 }
 
-.avatar-menu__item:hover {
-  background: var(--bg);
-  color: var(--accent-text);
-}
+.avatar-menu__item:hover { background: var(--bg); color: var(--accent-text); }
 
-/* Sign-in button (unauthenticated) */
 .btn-signin {
   padding: 0.4rem 0.9rem;
   border-radius: 8px;
@@ -205,7 +192,6 @@ body {
 
 .btn-signin:hover { opacity: 0.9; }
 
-/* Dark mode toggle */
 .theme-toggle {
   width: 36px;
   height: 36px;
@@ -239,10 +225,7 @@ body {
   gap: 0.5rem;
 }
 
-.username-banner__label {
-  font-size: 0.82rem;
-  color: var(--muted);
-}
+.username-banner__label { font-size: 0.82rem; color: var(--muted); }
 
 .username-form__input {
   flex: 1;
@@ -256,11 +239,7 @@ body {
   font-size: 0.85rem;
 }
 
-.username-form__input:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
+.username-form__input:focus { outline: none; border-color: var(--accent); }
 .username-form__error { font-size: 0.8rem; color: #ef4444; width: 100%; }
 
 .btn-sm {
@@ -283,24 +262,16 @@ body {
   max-width: 1120px;
   margin: 0 auto;
   padding: 1.25rem 1rem;
-  /* bottom padding for mobile bottom nav */
   padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
 }
 
-.status-message {
-  text-align: center;
-  color: var(--muted);
-  padding: 3rem 0;
-}
+.status-message { text-align: center; color: var(--muted); padding: 3rem 0; }
 
 /* ════════════════════════════════════════
-   ROUND SECTION  (nav + stats)
+   ROUND SECTION
    ════════════════════════════════════════ */
-.round-section {
-  margin-bottom: 1.5rem;
-}
+.round-section { margin-bottom: 1.5rem; }
 
-/* Round nav: 3-column grid so arrows are fixed 44px and title is centered */
 .round-nav {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
@@ -336,25 +307,13 @@ body {
   padding: 0 0.5rem;
 }
 
-.round-nav__title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1.1;
-}
+/* ~26px on mobile */
+.round-nav__title { font-size: 1.625rem; font-weight: 700; color: var(--text); line-height: 1.1; }
 
-.round-nav__subtitle {
-  font-size: 0.78rem;
-  color: var(--accent-text);
-  font-weight: 500;
-}
+.round-nav__subtitle { font-size: 0.78rem; color: var(--accent-text); font-weight: 500; }
 
-/* Round stats bar */
-.round-stats {
-  display: flex;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
+/* Round stats */
+.round-stats { display: flex; gap: 0.75rem; margin-bottom: 1rem; }
 
 .round-stat {
   flex: 1;
@@ -364,33 +323,11 @@ body {
   padding: 0.65rem 0.9rem;
 }
 
-.round-stat__label {
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--muted);
-  letter-spacing: 0.03em;
-  margin-bottom: 0.2rem;
-}
+.round-stat__label { font-size: 0.72rem; font-weight: 500; color: var(--muted); letter-spacing: 0.03em; margin-bottom: 0.2rem; }
+.round-stat__value { font-size: 1.3rem; font-weight: 700; color: var(--text); }
+.round-stat__value span { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
 
-.round-stat__value {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.round-stat__value span {
-  font-size: 0.85rem;
-  font-weight: 400;
-  color: var(--muted);
-}
-
-/* Round state notice */
-.round-notice {
-  font-size: 0.8rem;
-  color: var(--muted);
-  text-align: center;
-  margin-bottom: 1rem;
-}
+.round-notice { font-size: 0.8rem; color: var(--muted); text-align: center; margin-bottom: 1rem; }
 
 /* ════════════════════════════════════════
    DATE GROUP & MATCH LIST
@@ -410,6 +347,7 @@ body {
   display: grid;
   grid-template-columns: 1fr;
   gap: 0.75rem;
+  align-items: start;   /* cards don't stretch to the tallest in the row */
 }
 
 /* ════════════════════════════════════════
@@ -425,7 +363,45 @@ body {
 .match-card--banker { border-color: var(--banker); }
 .match-card--future { opacity: 0.65; }
 
-/* ── Fixture display (collapsed / non-prediction) ── */
+/* ── Team crest circle ── */
+.crest-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.crest-circle img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* 3-letter team code */
+.team-code { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+
+/* Score pill */
+.score-pill {
+  display: inline-block;
+  background: var(--border);
+  border-radius: 20px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* ════════════════════════════════════════
+   FIXTURE CARD  (non-prediction)
+   Symmetric: home CODE+CREST | centre | CREST+CODE away
+   ════════════════════════════════════════ */
 .fixture-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -433,42 +409,32 @@ body {
   gap: 0.5rem;
 }
 
-.fixture-row__code {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text);
+.fixture-row__home {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
 }
-
-.fixture-row__code--away { text-align: right; }
 
 .fixture-row__centre { text-align: center; }
 
-.score-pill {
-  display: inline-block;
-  background: var(--border);
-  border-radius: 20px;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1.4;
+.fixture-row__away {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
 }
 
-.fixture-row__sub {
-  font-size: 0.7rem;
-  color: var(--muted);
-  margin-top: 0.1rem;
-}
-
+.fixture-row__sub { font-size: 0.7rem; color: var(--muted); margin-top: 0.1rem; }
 .fixture-row__sub--finished  { color: var(--accent-text); }
 .fixture-row__sub--postponed { color: #f59e0b; }
 .fixture-row__sub--cancelled { color: #ef4444; }
 
 /* ════════════════════════════════════════
-   PREDICTION CARD  (open round, not locked, signed in)
+   PREDICTION CARD
    ════════════════════════════════════════ */
 
-/* Card header (time + banker btn) */
+/* Card header */
 .card-header {
   display: flex;
   align-items: center;
@@ -476,11 +442,7 @@ body {
   margin-bottom: 0.6rem;
 }
 
-.card-header__meta {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
+.card-header__meta { font-size: 0.78rem; color: var(--muted); }
 .card-header__saved { color: var(--accent-text); }
 
 /* Banker button */
@@ -508,7 +470,7 @@ body {
   color: var(--banker);
 }
 
-/* Stepper rows (expanded card) — no divider between rows */
+/* Stepper rows — no divider between team rows */
 .stepper-row {
   display: flex;
   align-items: center;
@@ -521,18 +483,6 @@ body {
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
-}
-
-/* Code badge in expanded card */
-.code-badge {
-  flex-shrink: 0;
-  background: var(--border);
-  border-radius: 6px;
-  padding: 0.15rem 0.4rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--muted);
-  letter-spacing: 0.03em;
 }
 
 .stepper-team__name {
@@ -572,17 +522,10 @@ body {
 .stepper__btn:hover { border-color: var(--accent); color: var(--accent-text); }
 .stepper__btn:active { background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
 
-.stepper__value {
-  min-width: 40px;
-  text-align: center;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
+.stepper__value { min-width: 40px; text-align: center; font-size: 1.15rem; font-weight: 700; color: var(--text); }
 .stepper__value--dash { color: var(--muted); }
 
-/* Card footer (status text + Done button) */
+/* Card footer */
 .card-footer {
   display: flex;
   align-items: center;
@@ -617,21 +560,39 @@ body {
 .done-btn--active { background: var(--accent); color: #fff; cursor: pointer; }
 .done-btn--active:hover { opacity: 0.9; }
 
-/* Collapsed prediction card */
+/* ── Collapsed prediction card ──
+   Outer: flex (teams-group takes flex:1, Edit is fixed on right)
+   Inner teams-group: 3-col grid (1fr auto 1fr)
+   Home side: flex, right-aligned → code then crest toward pill
+   Away side: flex, left-aligned  → crest then code away from pill
+   ────────────────────────────────────── */
 .collapsed-row {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr auto;
+  display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.collapsed-row__code {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text);
+.collapsed-row__teams {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.4rem;
 }
 
-.collapsed-row__code--away { text-align: right; }
+.collapsed-row__home {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.collapsed-row__away {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+}
 
 .edit-btn {
   padding: 0.4rem 0.9rem;
@@ -693,17 +654,12 @@ body {
    DESKTOP  (≥ 640px)
    ════════════════════════════════════════ */
 @media (min-width: 640px) {
-  /* Header: show nav links and username */
   .header__nav { display: flex; }
   .header__username { display: block; }
-
-  /* Bottom nav: hidden on desktop */
   .bottom-nav { display: none; }
-
-  /* Main: no bottom-nav padding needed */
   .main { padding-bottom: 1.25rem; }
 
-  /* Round section: nav on left, stats on right, same row */
+  /* Round section: nav left, stats right */
   .round-section {
     display: flex;
     align-items: flex-start;
@@ -712,30 +668,13 @@ body {
     margin-bottom: 1.5rem;
   }
 
-  .round-nav {
-    margin-bottom: 0;
-    flex-shrink: 0;
-    text-align: left;
-  }
-
+  .round-nav { margin-bottom: 0; flex-shrink: 0; }
   .round-nav__label { align-items: flex-start; text-align: left; }
+  .round-nav__title { font-size: 2.25rem; }
 
-  .round-nav__title { font-size: 2rem; }
+  .round-stats { flex-shrink: 0; margin-bottom: 0; align-self: flex-start; }
+  .round-stat { flex: none; min-width: 150px; }
 
-  .round-stats {
-    flex-shrink: 0;
-    margin-bottom: 0;
-    align-self: flex-start;
-  }
-
-  .round-stat {
-    flex: none;
-    min-width: 150px;
-  }
-
-  /* Match list → responsive card grid */
-  .match-list {
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 0.75rem;
-  }
+  /* Card grid */
+  .match-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 }

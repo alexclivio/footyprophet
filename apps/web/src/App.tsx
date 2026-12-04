@@ -65,6 +65,16 @@ function IconBars() {
   );
 }
 
+// ── Crest circle ─────────────────────────────────────────────────────────────
+
+function CrestCircle({ crestUrl }: { crestUrl: string | null }) {
+  return (
+    <div className="crest-circle">
+      {crestUrl && <img src={crestUrl} alt="" />}
+    </div>
+  );
+}
+
 // ── Prediction card (open round, not locked, signed in) ──────────────────────
 
 interface PredictionCardProps {
@@ -172,7 +182,7 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
         <>
           <div className="stepper-row">
             <div className="stepper-team">
-              <span className="code-badge">{teamCode(homeTeam.shortName)}</span>
+              <CrestCircle crestUrl={homeTeam.crestUrl} />
               <span className="stepper-team__name">{homeTeam.shortName}</span>
             </div>
             <div className="stepper">
@@ -186,7 +196,7 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
 
           <div className="stepper-row">
             <div className="stepper-team">
-              <span className="code-badge">{teamCode(awayTeam.shortName)}</span>
+              <CrestCircle crestUrl={awayTeam.crestUrl} />
               <span className="stepper-team__name">{awayTeam.shortName}</span>
             </div>
             <div className="stepper">
@@ -212,11 +222,19 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
           </div>
         </>
       ) : (
-        /* ── Collapsed: CODE [score-pill] CODE [Edit] ── */
+        /* ── Collapsed: CODE+CREST | pill | CREST+CODE  [Edit] ── */
         <div className="collapsed-row">
-          <span className="collapsed-row__code">{teamCode(homeTeam.shortName)}</span>
-          <span className="score-pill">{homeGoals}–{awayGoals}</span>
-          <span className="collapsed-row__code collapsed-row__code--away">{teamCode(awayTeam.shortName)}</span>
+          <div className="collapsed-row__teams">
+            <div className="collapsed-row__home">
+              <span className="team-code">{teamCode(homeTeam.shortName)}</span>
+              <CrestCircle crestUrl={homeTeam.crestUrl} />
+            </div>
+            <span className="score-pill">{homeGoals}–{awayGoals}</span>
+            <div className="collapsed-row__away">
+              <CrestCircle crestUrl={awayTeam.crestUrl} />
+              <span className="team-code">{teamCode(awayTeam.shortName)}</span>
+            </div>
+          </div>
           <button className="edit-btn" onClick={() => setExpanded(true)}>Edit</button>
         </div>
       )}
@@ -228,8 +246,6 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
 
 function FixtureCard({ match, roundState }: { match: MatchDto; roundState: RoundState }) {
   const { homeTeam, awayTeam } = match;
-  const homeCode = teamCode(homeTeam.shortName);
-  const awayCode = teamCode(awayTeam.shortName);
 
   let centreEl: React.ReactNode;
   let subText = '';
@@ -247,18 +263,24 @@ function FixtureCard({ match, roundState }: { match: MatchDto; roundState: Round
     subMod = 'cancelled';
   } else {
     const time = new Date(match.kickoffAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    centreEl = <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>{time}</span>;
+    centreEl = <span className="score-pill">{time}</span>;
   }
 
   return (
     <div className={`match-card match-card--${roundState}`}>
       <div className="fixture-row">
-        <span className="fixture-row__code">{homeCode}</span>
+        <div className="fixture-row__home">
+          <span className="team-code">{teamCode(homeTeam.shortName)}</span>
+          <CrestCircle crestUrl={homeTeam.crestUrl} />
+        </div>
         <div className="fixture-row__centre">
           {centreEl}
           {subText && <div className={`fixture-row__sub fixture-row__sub--${subMod}`}>{subText}</div>}
         </div>
-        <span className="fixture-row__code fixture-row__code--away">{awayCode}</span>
+        <div className="fixture-row__away">
+          <CrestCircle crestUrl={awayTeam.crestUrl} />
+          <span className="team-code">{teamCode(awayTeam.shortName)}</span>
+        </div>
       </div>
     </div>
   );
