@@ -16,15 +16,17 @@ function getUrlRound(): number | null {
   return n >= 1 && n <= MAX_ROUND ? n : null;
 }
 
-function formatSeason(season: number): string {
-  return `${season}/${String(season + 1).slice(2)}`;
-}
-
 function formatKickoffForCard(isoString: string): string {
   const d = new Date(isoString);
   const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   return `${weekday} · ${time}`;
+}
+
+// 3-letter short code from team shortName.
+// TODO: replace with tla field once added to schema (e.g. "AC Milan" gives "ACM" here, not "MIL")
+function teamCode(shortName: string): string {
+  return shortName.slice(0, 3).toUpperCase();
 }
 
 function groupByDate(matchList: MatchDto[]): [string, MatchDto[]][] {
@@ -40,20 +42,27 @@ function groupByDate(matchList: MatchDto[]): [string, MatchDto[]][] {
   return [...groups.entries()];
 }
 
-interface CentreContent { main: string; sub: string; subMod: string; }
+// ── SVG icons ────────────────────────────────────────────────────────────────
 
-function centreContent(m: MatchDto): CentreContent {
-  if (m.status === 'finished') {
-    return { main: `${m.homeScore} – ${m.awayScore}`, sub: 'FT', subMod: 'finished' };
-  }
-  if (m.status === 'postponed') {
-    return { main: 'PPD', sub: 'Postponed', subMod: 'postponed' };
-  }
-  if (m.status === 'cancelled') {
-    return { main: 'VOI', sub: 'Void', subMod: 'cancelled' };
-  }
-  const time = new Date(m.kickoffAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  return { main: time, sub: '', subMod: 'scheduled' };
+function IconCalendar() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/>
+      <line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+  );
+}
+
+function IconBars() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10"/>
+      <line x1="12" y1="20" x2="12" y2="4"/>
+      <line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+  );
 }
 
 // ── Prediction card (open round, not locked, signed in) ──────────────────────
@@ -121,23 +130,23 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
       });
       onBankerChange(match.id);
     } catch {
-      // silently ignore; the state stays unchanged
+      // silently ignore
     } finally {
       setBankerLoading(false);
     }
   }
 
-  const statusMod: string =
-    saveStatus === 'saved'               ? 'saved'
-    : saveStatus === 'saving'            ? 'saving'
+  const statusMod =
+    saveStatus === 'saved'  ? 'saved'
+    : saveStatus === 'saving' ? 'saving'
     : saveStatus === 'error' || saveStatus === 'started' ? 'error'
     : 'prompt';
 
-  const statusText: string =
-    saveStatus === 'saving'              ? 'Saving…'
-    : saveStatus === 'saved'             ? 'Saved automatically'
-    : saveStatus === 'started'           ? 'Match started — last pick counts'
-    : saveStatus === 'error'             ? 'Error saving — try again'
+  const statusText =
+    saveStatus === 'saving'  ? 'Saving…'
+    : saveStatus === 'saved'   ? 'Saved automatically'
+    : saveStatus === 'started' ? 'Match started — last pick counts'
+    : saveStatus === 'error'   ? 'Error saving — try again'
     : 'Set your prediction';
 
   return (
@@ -146,9 +155,7 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
       <div className="card-header">
         <span className="card-header__meta">
           {formatKickoffForCard(match.kickoffAt)}
-          {saveStatus === 'saved' && (
-            <span className="card-header__saved"> · Saved</span>
-          )}
+          {saveStatus === 'saved' && <span className="card-header__saved"> · Saved</span>}
         </span>
         <button
           className={`banker-btn${isBanker ? ' banker-btn--active' : ''}`}
@@ -161,49 +168,33 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
       </div>
 
       {expanded ? (
-        /* ── Expanded view: steppers ── */
+        /* ── Expanded: steppers with code badge + full name ── */
         <>
           <div className="stepper-row">
             <div className="stepper-team">
-              {homeTeam.crestUrl && <img className="team__crest" src={homeTeam.crestUrl} alt="" />}
+              <span className="code-badge">{teamCode(homeTeam.shortName)}</span>
               <span className="stepper-team__name">{homeTeam.shortName}</span>
             </div>
             <div className="stepper">
-              <button
-                className="stepper__btn"
-                onClick={() => handleGoalChange('home', -1)}
-                aria-label="Fewer home goals"
-              >−</button>
+              <button className="stepper__btn" onClick={() => handleGoalChange('home', -1)} aria-label="Fewer home goals">−</button>
               <span className={`stepper__value${!touched ? ' stepper__value--dash' : ''}`}>
                 {touched ? homeGoals : '–'}
               </span>
-              <button
-                className="stepper__btn"
-                onClick={() => handleGoalChange('home', 1)}
-                aria-label="More home goals"
-              >+</button>
+              <button className="stepper__btn" onClick={() => handleGoalChange('home', 1)} aria-label="More home goals">+</button>
             </div>
           </div>
 
           <div className="stepper-row">
             <div className="stepper-team">
-              {awayTeam.crestUrl && <img className="team__crest" src={awayTeam.crestUrl} alt="" />}
+              <span className="code-badge">{teamCode(awayTeam.shortName)}</span>
               <span className="stepper-team__name">{awayTeam.shortName}</span>
             </div>
             <div className="stepper">
-              <button
-                className="stepper__btn"
-                onClick={() => handleGoalChange('away', -1)}
-                aria-label="Fewer away goals"
-              >−</button>
+              <button className="stepper__btn" onClick={() => handleGoalChange('away', -1)} aria-label="Fewer away goals">−</button>
               <span className={`stepper__value${!touched ? ' stepper__value--dash' : ''}`}>
                 {touched ? awayGoals : '–'}
               </span>
-              <button
-                className="stepper__btn"
-                onClick={() => handleGoalChange('away', 1)}
-                aria-label="More away goals"
-              >+</button>
+              <button className="stepper__btn" onClick={() => handleGoalChange('away', 1)} aria-label="More away goals">+</button>
             </div>
           </div>
 
@@ -221,21 +212,11 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
           </div>
         </>
       ) : (
-        /* ── Collapsed view: score summary + Edit ── */
-        <div className="card-collapsed">
-          <div className="match-teams">
-            <div className="team">
-              {homeTeam.crestUrl && <img className="team__crest" src={homeTeam.crestUrl} alt="" />}
-              <span className="team__name">{homeTeam.shortName}</span>
-            </div>
-            <div className="match-centre">
-              <div className="match-centre__main">{homeGoals}–{awayGoals}</div>
-            </div>
-            <div className="team team--away">
-              {awayTeam.crestUrl && <img className="team__crest" src={awayTeam.crestUrl} alt="" />}
-              <span className="team__name">{awayTeam.shortName}</span>
-            </div>
-          </div>
+        /* ── Collapsed: CODE [score-pill] CODE [Edit] ── */
+        <div className="collapsed-row">
+          <span className="collapsed-row__code">{teamCode(homeTeam.shortName)}</span>
+          <span className="score-pill">{homeGoals}–{awayGoals}</span>
+          <span className="collapsed-row__code collapsed-row__code--away">{teamCode(awayTeam.shortName)}</span>
           <button className="edit-btn" onClick={() => setExpanded(true)}>Edit</button>
         </div>
       )}
@@ -243,7 +224,47 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
   );
 }
 
-// ── Generic fixture card (past / future / locked — Phase 3 will improve these) ─
+// ── Generic fixture card (past / future / locked) ─────────────────────────────
+
+function FixtureCard({ match, roundState }: { match: MatchDto; roundState: RoundState }) {
+  const { homeTeam, awayTeam } = match;
+  const homeCode = teamCode(homeTeam.shortName);
+  const awayCode = teamCode(awayTeam.shortName);
+
+  let centreEl: React.ReactNode;
+  let subText = '';
+  let subMod = '';
+
+  if (match.status === 'finished' && match.homeScore !== null && match.awayScore !== null) {
+    centreEl = <span className="score-pill">{match.homeScore}–{match.awayScore}</span>;
+    subText = 'FT';
+    subMod = 'finished';
+  } else if (match.status === 'postponed') {
+    centreEl = <span className="score-pill">PPD</span>;
+    subMod = 'postponed';
+  } else if (match.status === 'cancelled') {
+    centreEl = <span className="score-pill">VOI</span>;
+    subMod = 'cancelled';
+  } else {
+    const time = new Date(match.kickoffAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    centreEl = <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>{time}</span>;
+  }
+
+  return (
+    <div className={`match-card match-card--${roundState}`}>
+      <div className="fixture-row">
+        <span className="fixture-row__code">{homeCode}</span>
+        <div className="fixture-row__centre">
+          {centreEl}
+          {subText && <div className={`fixture-row__sub fixture-row__sub--${subMod}`}>{subText}</div>}
+        </div>
+        <span className="fixture-row__code fixture-row__code--away">{awayCode}</span>
+      </div>
+    </div>
+  );
+}
+
+// ── MatchCard dispatcher ──────────────────────────────────────────────────────
 
 function MatchCard({
   match,
@@ -278,33 +299,13 @@ function MatchCard({
     );
   }
 
-  // Fallback: fixture display (Phase 3 will add locked/result/signed-out views)
-  const { main, sub, subMod } = centreContent(match);
-  const { homeTeam, awayTeam } = match;
-  return (
-    <div className={`match-card match-card--${roundState}`}>
-      <div className="match-teams">
-        <div className="team">
-          {homeTeam.crestUrl && <img className="team__crest" src={homeTeam.crestUrl} alt="" />}
-          <span className="team__name">{homeTeam.shortName}</span>
-        </div>
-        <div className="match-centre">
-          <div className="match-centre__main">{main}</div>
-          {sub && <div className={`match-centre__sub match-centre__sub--${subMod}`}>{sub}</div>}
-        </div>
-        <div className="team team--away">
-          {awayTeam.crestUrl && <img className="team__crest" src={awayTeam.crestUrl} alt="" />}
-          <span className="team__name">{awayTeam.shortName}</span>
-        </div>
-      </div>
-    </div>
-  );
+  return <FixtureCard match={match} roundState={roundState} />;
 }
 
 // ── App ──────────────────────────────────────────────────────────────────────
 
 export default function App() {
-  // Dark mode: read localStorage then system preference
+  // Dark mode
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('theme');
     if (saved === 'dark') return true;
@@ -321,12 +322,28 @@ export default function App() {
     localStorage.setItem('theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  // Auth state: undefined = not yet checked, null = signed out, object = signed in
+  // Avatar dropdown
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const avatarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!avatarOpen) return;
+    function handleClick(e: MouseEvent) {
+      if (avatarRef.current && !avatarRef.current.contains(e.target as Node)) {
+        setAvatarOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [avatarOpen]);
+
+  // Auth state
   const [currentUser, setCurrentUser] = useState<MeResponse | null | undefined>(undefined);
   const [usernameInput, setUsernameInput] = useState('');
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [usernameSubmitting, setUsernameSubmitting] = useState(false);
 
+  // Round state
   const [season, setSeason] = useState<number | null>(null);
   const [openRound, setOpenRound] = useState<number | null>(null);
   const [displayRound, setDisplayRound] = useState<number | null>(getUrlRound());
@@ -347,6 +364,7 @@ export default function App() {
   async function handleSignOut() {
     await authClient.signOut();
     setCurrentUser(null);
+    setAvatarOpen(false);
   }
 
   async function handleChooseUsername(e: React.FormEvent) {
@@ -386,11 +404,7 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       const r = getUrlRound();
-      if (r !== null) {
-        setRoundMatches([]);
-        setLoading(true);
-        setDisplayRound(r);
-      }
+      if (r !== null) { setRoundMatches([]); setLoading(true); setDisplayRound(r); }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -413,14 +427,10 @@ export default function App() {
     setDisplayRound(round);
   };
 
-  // Update a single match's prediction after autosave
   function handlePredictionSaved(matchId: number, pred: PredictionDto) {
-    setRoundMatches(prev => prev.map(m =>
-      m.id === matchId ? { ...m, prediction: pred } : m
-    ));
+    setRoundMatches(prev => prev.map(m => m.id === matchId ? { ...m, prediction: pred } : m));
   }
 
-  // After a banker change, update isBanker across all matches in the round
   function handleBankerChange(newBankerMatchId: number) {
     setRoundMatches(prev => prev.map(m => ({
       ...m,
@@ -437,20 +447,28 @@ export default function App() {
     : 'future';
 
   const groups = groupByDate(roundMatches);
-
   const isSignedIn = currentUser !== null && currentUser !== undefined;
+  const avatarInitial = isSignedIn
+    ? (currentUser.username ?? currentUser.email).charAt(0).toUpperCase()
+    : '';
+
   const predictedCount = roundMatches.filter(m => m.prediction !== null).length;
   const roundPoints = roundMatches.reduce((sum, m) => sum + (m.prediction?.points ?? 0), 0);
 
   return (
     <>
+      {/* ── Header ── */}
       <header className="header">
-        <div className="header__title">FootyProphet</div>
-        <div className="header__right">
-          {season !== null && displayRound !== null && (
-            <span className="header__subtitle">{formatSeason(season)} · Serie A</span>
-          )}
+        <div className="header__left">
+          <div className="header__logo">FP</div>
+          <span className="header__wordmark">FootyProphet</span>
+          <nav className="header__nav">
+            <a href="/" className="header__nav-link header__nav-link--active">Fixtures</a>
+            <a href="/leaderboard" className="header__nav-link">Leaderboard</a>
+          </nav>
+        </div>
 
+        <div className="header__right">
           <button
             className="theme-toggle"
             onClick={() => setDarkMode(d => !d)}
@@ -460,23 +478,37 @@ export default function App() {
           </button>
 
           {currentUser === null && (
-            <button className="btn btn--auth" onClick={handleSignIn}>
-              Sign in
-            </button>
+            <button className="btn-signin" onClick={handleSignIn}>Sign in</button>
           )}
+
           {isSignedIn && (
-            <div className="header__user">
+            <>
               {currentUser.username && (
                 <span className="header__username">@{currentUser.username}</span>
               )}
-              <button className="btn btn--signout" onClick={handleSignOut}>
-                Sign out
-              </button>
-            </div>
+              <div className="avatar-wrap" ref={avatarRef}>
+                <button
+                  className="avatar"
+                  onClick={() => setAvatarOpen(o => !o)}
+                  aria-label="Account menu"
+                  aria-expanded={avatarOpen}
+                >
+                  {avatarInitial}
+                </button>
+                {avatarOpen && (
+                  <div className="avatar-menu">
+                    <button className="avatar-menu__item" onClick={handleSignOut}>
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </div>
       </header>
 
+      {/* ── Username picker banner ── */}
       {isSignedIn && currentUser.username === null && (
         <div className="username-banner">
           <form className="username-form" onSubmit={handleChooseUsername}>
@@ -491,7 +523,7 @@ export default function App() {
               maxLength={20}
               required
             />
-            <button className="btn" type="submit" disabled={usernameSubmitting}>
+            <button className="btn-sm" type="submit" disabled={usernameSubmitting}>
               {usernameSubmitting ? 'Saving…' : 'Save'}
             </button>
             {usernameError && <span className="username-form__error">{usernameError}</span>}
@@ -499,50 +531,53 @@ export default function App() {
         </div>
       )}
 
+      {/* ── Main content ── */}
       <main className="main">
-        {displayRound !== null && (
-          <div className="round-nav">
-            <button
-              className="round-nav__btn"
-              onClick={() => navigate(displayRound - 1)}
-              disabled={displayRound <= 1}
-            >
-              ← Prev
-            </button>
-            <div className="round-nav__label">
-              <div className="round-nav__title">
-                Round {displayRound}
-                {roundState === 'open' && <span className="round-nav__badge">Open</span>}
+        <div className="round-section">
+          {/* Round navigator */}
+          {displayRound !== null && (
+            <div className="round-nav">
+              <button
+                className="round-nav__btn"
+                onClick={() => navigate(displayRound - 1)}
+                disabled={displayRound <= 1}
+                aria-label="Previous round"
+              >
+                ‹
+              </button>
+              <div className="round-nav__label">
+                <div className="round-nav__title">Round {displayRound}</div>
+                {roundState === 'open' && (
+                  <div className="round-nav__subtitle">Open · each match locks at kickoff</div>
+                )}
               </div>
-              {roundState === 'open' && (
-                <div className="round-nav__subtitle">Each match locks at kickoff</div>
-              )}
+              <button
+                className="round-nav__btn"
+                onClick={() => navigate(displayRound + 1)}
+                disabled={displayRound >= MAX_ROUND}
+                aria-label="Next round"
+              >
+                ›
+              </button>
             </div>
-            <button
-              className="round-nav__btn"
-              onClick={() => navigate(displayRound + 1)}
-              disabled={displayRound >= MAX_ROUND}
-            >
-              Next →
-            </button>
-          </div>
-        )}
+          )}
 
-        {/* Stats bar: show for open round when signed in */}
-        {roundState === 'open' && isSignedIn && !loading && (
-          <div className="round-stats">
-            <div className="round-stat">
-              <div className="round-stat__label">Predicted</div>
-              <div className="round-stat__value">
-                {predictedCount} <span>of {roundMatches.length}</span>
+          {/* Stats (open round + signed in) */}
+          {roundState === 'open' && isSignedIn && !loading && (
+            <div className="round-stats">
+              <div className="round-stat">
+                <div className="round-stat__label">Predicted</div>
+                <div className="round-stat__value">
+                  {predictedCount} <span>of {roundMatches.length}</span>
+                </div>
+              </div>
+              <div className="round-stat">
+                <div className="round-stat__label">Round points</div>
+                <div className="round-stat__value">{roundPoints}</div>
               </div>
             </div>
-            <div className="round-stat">
-              <div className="round-stat__label">Round points</div>
-              <div className="round-stat__value">{roundPoints}</div>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {roundState === 'future' && !loading && (
           <p className="round-notice">Predictions for this round aren't open yet.</p>
@@ -570,6 +605,18 @@ export default function App() {
           </div>
         ))}
       </main>
+
+      {/* ── Mobile bottom nav ── */}
+      <nav className="bottom-nav" aria-label="Main navigation">
+        <a href="/" className="bottom-nav__item bottom-nav__item--active">
+          <IconCalendar />
+          Fixtures
+        </a>
+        <a href="/leaderboard" className="bottom-nav__item">
+          <IconBars />
+          Leaderboard
+        </a>
+      </nav>
     </>
   );
 }
