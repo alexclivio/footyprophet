@@ -59,9 +59,12 @@ export interface LeaderboardEntry {
 export interface LeaderboardMeta {
   season: number;
   totalPlayers: number;
+  completedRounds?: number;
   round?: number;
   playedMatches?: number;
   totalMatches?: number;
+  bankerMatch?: { homeTeam: string; awayTeam: string; kickoffAt: string; isLocked: boolean } | null;
+  bestRound?: { round: number; points: number } | null;
 }
 
 export interface LeaderboardResponse {

@@ -322,12 +322,17 @@ export default function Leaderboard() {
   const totalPlayers = data?.meta.totalPlayers ?? 0;
   const playedMatches = data?.meta.playedMatches;
   const totalMatches  = data?.meta.totalMatches;
+  const completedRounds = data?.meta.completedRounds;
+  const bankerMatch = data?.meta.bankerMatch;
+  const bestRound = data?.meta.bestRound;
 
   const metaText = tab === 'round'
     ? (playedMatches !== undefined && totalMatches !== undefined
         ? `${playedMatches} of ${totalMatches} played`
         : '')
-    : (totalPlayers > 0 ? `${totalPlayers} players` : '');
+    : (completedRounds !== undefined && completedRounds > 0 && totalPlayers > 0
+        ? `After ${completedRounds} round${completedRounds === 1 ? '' : 's'} · ${totalPlayers} players`
+        : totalPlayers > 0 ? `${totalPlayers} players` : '');
 
   const displaySeason = data?.meta.season ?? season;
   const seasonLabel = displaySeason ? `${displaySeason}/${String(displaySeason + 1).slice(2)}` : '—';
@@ -453,9 +458,11 @@ export default function Leaderboard() {
                 <span className="lb-card__meta">
                   {tab === 'round' && playedMatches !== undefined && totalMatches !== undefined
                     ? `${playedMatches} of ${totalMatches} played · updates as matches finish`
-                    : tab === 'season' && totalPlayers > 0
-                      ? `${totalPlayers} players`
-                      : ''}
+                    : tab === 'season' && completedRounds !== undefined && completedRounds > 0 && totalPlayers > 0
+                      ? `After ${completedRounds} round${completedRounds === 1 ? '' : 's'} · ${totalPlayers} players`
+                      : tab === 'season' && totalPlayers > 0
+                        ? `${totalPlayers} players`
+                        : ''}
                 </span>
               </div>
 
@@ -485,6 +492,32 @@ export default function Leaderboard() {
                     <span className="lb-aside__value">{ownRow?.points ?? 0}</span>
                   </div>
                 </div>
+                {ownRow && tab === 'round' && (() => {
+                  const matchesLeft = (totalMatches ?? 0) - (playedMatches ?? 0);
+                  let desc = '';
+                  if (matchesLeft === 0) {
+                    desc = 'Round complete.';
+                  } else {
+                    desc = `${matchesLeft} match${matchesLeft === 1 ? '' : 'es'} still to play.`;
+                    if (bankerMatch === null) {
+                      desc += " You haven't picked your 2× points match yet.";
+                    } else if (bankerMatch && !bankerMatch.isLocked) {
+                      const day = new Date(bankerMatch.kickoffAt).toLocaleDateString('en-US', { weekday: 'long' });
+                      desc += ` Your 2× points match, ${bankerMatch.homeTeam} v ${bankerMatch.awayTeam}, kicks off ${day}.`;
+                    }
+                  }
+                  return <p className="lb-aside__desc">{desc}</p>;
+                })()}
+                {ownRow && tab === 'season' && (() => {
+                  const firstPts = rows[0]?.points ?? 0;
+                  const myPts = ownRow.points;
+                  const behind = firstPts - myPts;
+                  let desc = ownRow.rank === 1 ? "You're 1st." : `${behind} point${behind === 1 ? '' : 's'} behind 1st.`;
+                  if (bestRound) {
+                    desc += ` Best round: Round ${bestRound.round}, ${bestRound.points} pts.`;
+                  }
+                  return <p className="lb-aside__desc">{desc}</p>;
+                })()}
                 <a href={tab === 'round' && selectedRound !== null
                     ? `/round/${selectedRound}` : '/round/1'}
                   className="lb-aside__link"

@@ -20,7 +20,7 @@
   --avatar-bg:     #DCFCE7;
   --accent-text:   #15803D;
 }
-[data-theme="dark"] {
+html[data-theme="dark"] {
   --bg:            #0B1120;
   --surface:       #111827;
   --border:        #263041;
@@ -551,6 +551,10 @@ body {
     flex-wrap: wrap;
     gap: 16px;
     margin-bottom: 20px;
+    max-width: 1120px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
   }
 
   .lb-title { font-size: 26px; letter-spacing: -0.4px; }
@@ -640,6 +644,13 @@ body {
   .lb-aside__value {
     font-size: 24px;
     font-weight: 700;
+  }
+
+  .lb-aside__desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text2);
+    margin-bottom: 12px;
   }
 
   .lb-aside__link {

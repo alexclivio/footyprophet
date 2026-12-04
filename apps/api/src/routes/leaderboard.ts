@@ -1,10 +1,11 @@
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { Router, type Request, type Response } from 'express';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { LeaderboardEntry, LeaderboardMeta, LeaderboardResponse } from '@footyprophet/shared';
 import { auth } from '../auth/index';
 import { db } from '../db/index';
-import { matches, predictions, user } from '../db/schema';
+import { matches, predictions, teams, user } from '../db/schema';
 
 const router = Router();
 
@@ -39,11 +40,9 @@ async function buildLeaderboard(
     ? and(
         eq(predictions.season, filter.season),
         eq(predictions.round, filter.round),
-        isNotNull(predictions.points),
       )
     : and(
         eq(predictions.season, filter.season),
-        isNotNull(predictions.points),
       );
 
   // Aggregate: sum points, count exact, count outcome per user
@@ -63,6 +62,7 @@ async function buildLeaderboard(
       desc(sql`COALESCE(SUM(${predictions.points}), 0)`),
       desc(sql`COUNT(CASE WHEN ${predictions.result} = 'exact' THEN 1 END)`),
       desc(sql`COUNT(CASE WHEN ${predictions.result} = 'outcome' THEN 1 END)`),
+      asc(user.username),
     );
 
   const totalPlayers = aggregated.length;
@@ -107,7 +107,38 @@ router.get('/leaderboard/season', async (req: Request, res: Response) => {
 
   const { rows, ownRow, totalPlayers } = await buildLeaderboard(userId, { season });
 
-  const meta: LeaderboardMeta = { season, totalPlayers };
+  const [completedResult] = await db
+    .select({ completed: sql<number>`COUNT(DISTINCT ${matches.round})` })
+    .from(matches)
+    .where(and(eq(matches.season, season), eq(matches.status, 'finished')));
+
+  let bestRound: LeaderboardMeta['bestRound'];
+  if (userId) {
+    const [bestRoundRow] = await db
+      .select({
+        round: predictions.round,
+        points: sql<number>`SUM(${predictions.points})`,
+      })
+      .from(predictions)
+      .where(and(
+        eq(predictions.userId, userId),
+        eq(predictions.season, season),
+        isNotNull(predictions.points),
+      ))
+      .groupBy(predictions.round)
+      .orderBy(desc(sql`SUM(${predictions.points})`))
+      .limit(1);
+    bestRound = bestRoundRow
+      ? { round: bestRoundRow.round, points: Number(bestRoundRow.points) }
+      : null;
+  }
+
+  const meta: LeaderboardMeta = {
+    season,
+    totalPlayers,
+    completedRounds: Number(completedResult?.completed ?? 0),
+    bestRound,
+  };
   const result: LeaderboardResponse = { rows, ownRow, meta };
   res.json(result);
 });
@@ -141,12 +172,45 @@ router.get('/leaderboard/round', async (req: Request, res: Response) => {
 
   const { rows, ownRow, totalPlayers } = await buildLeaderboard(userId, { season, round });
 
+  let bankerMatch: LeaderboardMeta['bankerMatch'];
+  if (userId) {
+    const homeTeam = alias(teams, 'home_team');
+    const awayTeam = alias(teams, 'away_team');
+    const [bankerRow] = await db
+      .select({
+        homeTeam: homeTeam.name,
+        awayTeam: awayTeam.name,
+        kickoffAt: matches.kickoffAt,
+        isLocked: sql<boolean>`${matches.kickoffAt} <= now()`,
+      })
+      .from(predictions)
+      .innerJoin(matches, eq(predictions.matchId, matches.id))
+      .innerJoin(homeTeam, eq(matches.homeTeamId, homeTeam.id))
+      .innerJoin(awayTeam, eq(matches.awayTeamId, awayTeam.id))
+      .where(and(
+        eq(predictions.userId, userId),
+        eq(predictions.season, season),
+        eq(predictions.round, round),
+        eq(predictions.isBanker, true),
+      ))
+      .limit(1);
+    bankerMatch = bankerRow
+      ? {
+          homeTeam: bankerRow.homeTeam,
+          awayTeam: bankerRow.awayTeam,
+          kickoffAt: bankerRow.kickoffAt.toISOString(),
+          isLocked: Boolean(bankerRow.isLocked),
+        }
+      : null;
+  }
+
   const meta: LeaderboardMeta = {
     season,
     round,
     totalPlayers,
     playedMatches: Number(playedResult?.played ?? 0),
     totalMatches:  Number(totalResult?.total  ?? 0),
+    bankerMatch,
   };
   const result: LeaderboardResponse = { rows, ownRow, meta };
   res.json(result);
