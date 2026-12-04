@@ -66,6 +66,52 @@ Alternatives considered: case-sensitive uniqueness (confusing UX — "Alex" and 
 
 ---
 
+## CSS custom properties for design tokens, with light/dark themes
+
+All colour values are stored as CSS custom properties on `:root` (light) and
+`[data-theme="dark"]` (dark). Component styles reference only the token names (`var(--accent)`)
+— never raw hex values. This means a theme switch or a colour-system change touches one place
+only. `data-theme` is set on `<html>` so the attribute cascades to every element automatically.
+
+Dark mode defaults to `prefers-color-scheme`, is overridable via a header toggle, and the
+override is persisted in `localStorage` so it survives navigation.
+
+Alternatives considered: a CSS-in-JS solution (more runtime overhead, overkill for this scale),
+Tailwind dark-mode variant (would work, but we're not using Tailwind).
+
+---
+
+## Single breakpoint at 640 px, mobile-first
+
+The design has two distinct layouts (mobile and desktop) with one breakpoint at 640 px.
+Below 640 px: single column, bottom nav. At 640 px+: side panels, wider match list.
+Mobile-first means the base CSS is the mobile layout and `@media (min-width: 640px)` adds
+the desktop layout on top. Test widths: 390, 768, 1024, 1280 px.
+
+Alternatives considered: multiple breakpoints (unnecessary complexity for a two-layout design).
+
+---
+
+## Prediction card: collapsed state after first save, never treat untouched 0–0 as a prediction
+
+Collapsing the card after a save (`INT 2–1 MIL · Saved ✓ · Edit`) keeps the round view
+scannable — users can see all their picks at a glance without every card being expanded.
+The Edit affordance makes it obvious how to change a pick.
+
+An untouched 0–0 is explicitly not a prediction. The card starts at "– –" so users must
+actively interact before anything is saved. This prevents ghost 0–0 predictions from users
+who browsed without intending to predict.
+
+---
+
+## Standard competition ranking (1, 2, 3, 4, 4, 6) on leaderboards
+
+Ties share the lower rank number and the next rank skips the gap — the same convention used
+in sports leagues globally. This is more natural than dense ranking (1, 2, 3, 4, 4, 5) for
+a game context. Implemented purely in the query; never stored.
+
+---
+
 ## Single Neon database for dev and production (temporary)
 
 There is currently one Neon database shared by local development and production. This is acceptable while there are no real users, but it means local dev writes (fixture syncs, test predictions) pollute the live data. Before real users join, the plan is to create a Neon branch (`dev`) from the Neon console and point the local `DATABASE_URL` at it. Neon branches are copy-on-write forks — they start with the current schema and data but diverge independently.

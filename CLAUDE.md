@@ -180,6 +180,101 @@ Jobs (protected by a secret header; triggered on a schedule by GitHub Actions; m
   (no websockets).
 - Alex has delegated UI design to Claude: aim for a clean, modern, football-flavored look.
 
+## UI design reference
+
+Mockups live in `docs/design/`. Read them before building any UI step.
+
+| Screen | Mobile | Desktop |
+|---|---|---|
+| Home / auth | `docs/design/home-mobile.png` | `docs/design/home-desktop.png` |
+| Fixtures / predictions | `docs/design/fixtures-mobile.png` | `docs/design/fixtures-desktop.png` |
+| Round leaderboard | `docs/design/round-leaderboard-mobile.png` | `docs/design/round-leaderboard-desktop.png` |
+| Season leaderboard | `docs/design/season-leaderboard-mobile.png` | `docs/design/season-leaderboard-desktop.png` |
+
+### When to apply the design
+
+Apply design tokens and component rules **as each step is built** (starting step 7). Full
+visual polish (typography scale, spacing rhythm, iconography, animations) is saved for step 9.
+Do not restyle existing pages in isolation — do it in step 9 as a single pass.
+
+### Design tokens (CSS custom properties)
+
+Define on `:root` and `[data-theme="dark"]`. Use these names everywhere — no raw hex values
+in component styles.
+
+```css
+:root {
+  --bg:       #F6F7F9;
+  --surface:  #FFFFFF;
+  --border:   #E3E6EA;
+  --text:     #0F172A;
+  --muted:    #5B6472;
+  --accent:   #15803D;   /* accent bg (buttons, badges) */
+  --accent-text: #15803D; /* accent on light surfaces */
+  --banker:   #B45309;   /* banker highlight */
+  --radius-card: 14px;
+}
+
+[data-theme="dark"] {
+  --bg:       #0B1120;
+  --surface:  #111827;
+  --border:   #263041;
+  --text:     #F1F5F9;
+  --muted:    #A3ADBD;
+  --accent:   #166534;   /* accent bg (darker for dark mode) */
+  --accent-text: #4ADE80; /* accent text on dark surfaces */
+  --banker:   #92400E;
+}
+```
+
+Font: **Inter** (system fallback: `ui-sans-serif, system-ui, sans-serif`).
+Minimum tap target: **44 × 44 px** on every interactive element.
+
+### Responsive layout
+
+One breakpoint: **640 px**.
+
+- **< 640 px (mobile):** single-column match list, bottom navigation bar.
+- **≥ 640 px (desktop):** side panels, wider layout. Reflow for tablets:
+  ~2 match columns at 768 px, side panels wrap below the main content.
+
+Test at **390, 768, 1024, and 1280 px** widths before marking any UI step done.
+
+### Dark mode
+
+- Default to `prefers-color-scheme` on first visit.
+- A toggle in the header lets users override; the choice is saved in `localStorage`
+  under the key `theme` (`"light"` | `"dark"`).
+- On load: read `localStorage.theme`; fall back to `window.matchMedia`.
+- Apply by setting `data-theme="dark"` on `<html>` (or remove it for light).
+
+### Prediction card behaviour (open round only)
+
+- **Untouched card:** shows "– –" for the score and "Set your prediction" prompt.
+  An untouched 0–0 is **not** a prediction — the user must actively tap a stepper.
+- **Active card:** +/− steppers for home and away goals. Every tap autosaves immediately
+  (debounce ≤ 300 ms). Show a small "Saved ✓" indicator after each save.
+- **Collapsed card (after first save):** one-line summary — `INT 2–1 MIL · Saved ✓` —
+  plus an **Edit** button. Tapping Edit reopens the full card.
+- **Locked card (kickoff passed):** show the submitted score read-only; no Edit button;
+  lock icon or "Locked" label.
+- **Banker:** a toggle on each active card; only one per round. Highlight with `--banker`
+  colour. Banker cannot be set or moved on a locked match.
+
+### Finished match card
+
+- Points badge **top-right**: `+3 pts` (green), `+1 pt`, `+0 pts` (muted), or `+6 pts`
+  (banker exact — amber).
+- Below the score: `Your pick: 2–1 · Exact` / `· Result` / `· Miss`.
+- Banker doubles shown as `Banker ×2` label alongside the pick line.
+
+### Leaderboard ranking
+
+Use **standard competition ranking** (1, 2, 3, 4, 4, 6 — gaps after ties) after applying
+the tiebreaker chain: total points → number of exact scores → number of correct outcomes →
+shared rank. The signed-in user's own row is **always visible**, pinned at the bottom of the
+visible list when outside the top N, with their actual rank shown.
+
 ## Build order and status
 
 1. ✅ Monorepo scaffold: api `/api/health` with shared `HealthResponse` type, web fetching it
