@@ -304,7 +304,7 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
 
 function FixtureCard({ match }: { match: MatchDto }) {
   const { homeTeam, awayTeam } = match;
-  const isFinished = match.status === 'finished' && match.homeScore !== null;
+  const isFinished = match.status === 'finished';
 
   const whenText = (() => {
     const wd = new Date(match.kickoffAt).toLocaleDateString('en-US', { weekday: 'short' });
@@ -344,7 +344,7 @@ function FixtureCard({ match }: { match: MatchDto }) {
           <span className="team-name">{homeTeam.shortName}</span>
         </span>
         <span className="score-val">
-          {isFinished ? match.homeScore : '–'}
+          {match.homeScore !== null ? match.homeScore : '–'}
         </span>
       </div>
 
@@ -357,7 +357,7 @@ function FixtureCard({ match }: { match: MatchDto }) {
           <span className="team-name">{awayTeam.shortName}</span>
         </span>
         <span className="score-val">
-          {isFinished ? match.awayScore : '–'}
+          {match.awayScore !== null ? match.awayScore : '–'}
         </span>
       </div>
 

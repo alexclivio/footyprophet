@@ -18,6 +18,7 @@ interface FDMatch {
   season: { startDate: string };
   homeTeam: FDTeam;
   awayTeam: FDTeam;
+  score?: { fullTime: { home: number | null; away: number | null } };
 }
 
 interface FDMatchesResponse {
@@ -94,6 +95,7 @@ export async function syncFixtures(): Promise<{ teams: number; matches: number }
     const homeTeamId = teamIdByExtId.get(m.homeTeam.id);
     const awayTeamId = teamIdByExtId.get(m.awayTeam.id);
     if (!homeTeamId || !awayTeamId) throw new Error(`Unknown team in match ${m.id}`);
+    const isFinished = m.status === 'FINISHED';
     return {
       externalId: m.id,
       season,
@@ -102,6 +104,8 @@ export async function syncFixtures(): Promise<{ teams: number; matches: number }
       awayTeamId,
       kickoffAt: new Date(m.utcDate),
       status: mapStatus(m.status),
+      homeScore: isFinished ? (m.score?.fullTime.home ?? null) : null,
+      awayScore: isFinished ? (m.score?.fullTime.away ?? null) : null,
     };
   });
 
@@ -115,6 +119,8 @@ export async function syncFixtures(): Promise<{ teams: number; matches: number }
         kickoffAt: sql`excluded.kickoff_at`,
         status: sql`excluded.status`,
         round: sql`excluded.round`,
+        homeScore: sql`excluded.home_score`,
+        awayScore: sql`excluded.away_score`,
       },
     });
 

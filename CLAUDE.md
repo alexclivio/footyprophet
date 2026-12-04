@@ -164,7 +164,9 @@ Signed in:
 Jobs (protected by a secret header; triggered on a schedule by GitHub Actions; must be
 **idempotent**: running twice changes nothing):
 - `POST /api/jobs/sync-fixtures`: about daily. Upsert Serie A teams and matches by `external_id`.
-  Catches postponements and kickoff changes.
+  Catches postponements and kickoff changes. Also saves `home_score`/`away_score` for FINISHED
+  matches so the fixtures page can show results immediately. `scored_at` and points are owned
+  by the score-results job (step 8), not sync.
 - `POST /api/jobs/score-results`: every ~15 min. For matches past kickoff + ~2h and not yet
   scored, fetch the final score. If finished, store the score, compute every prediction's
   `points` and `result` (banker doubles), and set `scored_at`. Recalculating a match must also
@@ -286,9 +288,11 @@ visible list when outside the top N, with their actual rank shown.
 4. ✅ Read endpoints (`GET /api/rounds/current`, `GET /api/rounds/open`, `GET /api/rounds/:season/:round/matches`) + matches page with round navigation, URL routing (`/round/:n`), and three round states (past / open / future).
 5. ✅ Deploy: Vercel (web, repo root, `/api/*` rewrite to Render) + Render free tier (API) + Neon.
 6. ✅ Auth: Better Auth + Google + username picker. Migration `0001_add-auth-tables` applied.
-7. ⏳ **Next — Predictions**: upsert endpoint, banker endpoint, server-side locking, autosave UI.
-8. Scoring job + both leaderboards + GitHub Actions schedules.
-9. Polish: UI design pass, signed-out home page, tests for the scoring/locking logic, README (from `docs/decisions.md`),
+7. ✅ Predictions: upsert endpoint, banker endpoint, server-side locking, autosave UI.
+   Also: sync saves scores for FINISHED matches; card status label driven by `status` field
+   (`finished` → "Full time", locked non-finished → "In progress", etc.).
+8. ⏳ **Next — Scoring job** + both leaderboards + GitHub Actions schedules.
+9. Polish: UI design pass, signed-out home page ✅, tests for the scoring/locking logic, README (from `docs/decisions.md`),
    demo video.
 
 Target: playable v1 (steps 2–8) live by mid/late December; polish in early January.
