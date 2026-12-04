@@ -23,55 +23,69 @@ function formatKickoffForCard(isoString: string): string {
   return `${weekday} · ${time}`;
 }
 
-// 3-letter short code from team shortName.
-// TODO: replace with tla field once added to schema (e.g. "AC Milan" gives "ACM" here, not "MIL")
+// First 3 chars of shortName uppercased.
+// Known limitation: "AC Milan" → "ACM" (needs tla field in schema for "MIL").
 function teamCode(shortName: string): string {
   return shortName.slice(0, 3).toUpperCase();
 }
 
-function groupByDate(matchList: MatchDto[]): [string, MatchDto[]][] {
-  const groups = new Map<string, MatchDto[]>();
-  for (const m of matchList) {
-    const label = new Date(m.kickoffAt).toLocaleDateString('en-GB', {
-      weekday: 'long', day: 'numeric', month: 'long',
-    });
-    const bucket = groups.get(label) ?? [];
-    bucket.push(m);
-    groups.set(label, bucket);
-  }
-  return [...groups.entries()];
+// ── SVG icons (exact paths from design) ─────────────────────────────────────
+
+function IconChevronLeft({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6"/>
+    </svg>
+  );
 }
 
-// ── SVG icons ────────────────────────────────────────────────────────────────
+function IconChevronRight({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 18l6-6-6-6"/>
+    </svg>
+  );
+}
+
+function IconSun() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+    </svg>
+  );
+}
+
+function IconMoon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+    </svg>
+  );
+}
 
 function IconCalendar() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-      <line x1="16" y1="2" x2="16" y2="6"/>
-      <line x1="8" y1="2" x2="8" y2="6"/>
-      <line x1="3" y1="10" x2="21" y2="10"/>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="17" rx="2"/>
+      <path d="M3 9h18M8 2v4M16 2v4"/>
     </svg>
   );
 }
 
 function IconBars() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="18" y1="20" x2="18" y2="10"/>
-      <line x1="12" y1="20" x2="12" y2="4"/>
-      <line x1="6" y1="20" x2="6" y2="14"/>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M8 21V11M16 21V7M12 21V3"/>
     </svg>
   );
 }
 
-// ── Crest circle ─────────────────────────────────────────────────────────────
-
-function CrestCircle({ crestUrl }: { crestUrl: string | null }) {
+function IconStar({ filled }: { filled: boolean }) {
   return (
-    <div className="crest-circle">
-      {crestUrl && <img src={crestUrl} alt="" />}
-    </div>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>
+    </svg>
   );
 }
 
@@ -146,12 +160,6 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
     }
   }
 
-  const statusMod =
-    saveStatus === 'saved'  ? 'saved'
-    : saveStatus === 'saving' ? 'saving'
-    : saveStatus === 'error' || saveStatus === 'started' ? 'error'
-    : 'prompt';
-
   const statusText =
     saveStatus === 'saving'  ? 'Saving…'
     : saveStatus === 'saved'   ? 'Saved automatically'
@@ -159,63 +167,73 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
     : saveStatus === 'error'   ? 'Error saving — try again'
     : 'Set your prediction';
 
+  const statusGood = saveStatus === 'saved' || saveStatus === 'started';
+
+  const hCode = teamCode(homeTeam.shortName);
+  const aCode = teamCode(awayTeam.shortName);
+
   return (
-    <div className={`match-card match-card--open${isBanker ? ' match-card--banker' : ''}`}>
+    <article className={`card${isBanker ? ' card--banker' : ''}`}>
       {/* Header: kickoff time + banker button */}
       <div className="card-header">
-        <span className="card-header__meta">
+        <span className="card-header__when">
           {formatKickoffForCard(match.kickoffAt)}
-          {saveStatus === 'saved' && <span className="card-header__saved"> · Saved</span>}
+          {!expanded && saveStatus === 'saved' && (
+            <span className="card-header__saved"> · Saved</span>
+          )}
         </span>
         <button
-          className={`banker-btn${isBanker ? ' banker-btn--active' : ''}`}
+          className={`banker-btn${isBanker ? ' banker-btn--on' : ''}`}
           onClick={handleBankerClick}
-          disabled={saveStatus !== 'saved' || bankerLoading}
-          aria-label={isBanker ? 'Remove banker' : 'Make this your banker'}
+          disabled={bankerLoading}
+          aria-pressed={isBanker}
         >
-          {isBanker ? '★ Banker · 2×' : '☆ Make banker'}
+          <IconStar filled={isBanker} />
+          {isBanker ? 'Banker · 2x' : 'Make banker'}
         </button>
       </div>
 
       {expanded ? (
-        /* ── Expanded: steppers with code badge + full name ── */
+        /* ── Expanded: code chip + full name + steppers ── */
         <>
-          <div className="stepper-row">
-            <div className="stepper-team">
-              <CrestCircle crestUrl={homeTeam.crestUrl} />
-              <span className="stepper-team__name">{homeTeam.shortName}</span>
-            </div>
+          {/* Home row */}
+          <div className="edit-team-row">
+            <span className="edit-team-label">
+              <span className="chip chip--code" aria-hidden="true">{hCode}</span>
+              {homeTeam.shortName}
+            </span>
             <div className="stepper">
               <button className="stepper__btn" onClick={() => handleGoalChange('home', -1)} aria-label="Fewer home goals">−</button>
-              <span className={`stepper__value${!touched ? ' stepper__value--dash' : ''}`}>
+              <span className={`stepper__val${!touched ? ' stepper__val--muted' : ''}`}>
                 {touched ? homeGoals : '–'}
               </span>
               <button className="stepper__btn" onClick={() => handleGoalChange('home', 1)} aria-label="More home goals">+</button>
             </div>
           </div>
 
-          <div className="stepper-row">
-            <div className="stepper-team">
-              <CrestCircle crestUrl={awayTeam.crestUrl} />
-              <span className="stepper-team__name">{awayTeam.shortName}</span>
-            </div>
+          {/* Away row */}
+          <div className="edit-team-row">
+            <span className="edit-team-label">
+              <span className="chip chip--code" aria-hidden="true">{aCode}</span>
+              {awayTeam.shortName}
+            </span>
             <div className="stepper">
               <button className="stepper__btn" onClick={() => handleGoalChange('away', -1)} aria-label="Fewer away goals">−</button>
-              <span className={`stepper__value${!touched ? ' stepper__value--dash' : ''}`}>
+              <span className={`stepper__val${!touched ? ' stepper__val--muted' : ''}`}>
                 {touched ? awayGoals : '–'}
               </span>
               <button className="stepper__btn" onClick={() => handleGoalChange('away', 1)} aria-label="More away goals">+</button>
             </div>
           </div>
 
+          {/* Footer: status + Done */}
           <div className="card-footer">
-            <span className={`card-footer__status card-footer__status--${statusMod}`}>
+            <span className={`card-status${statusGood ? ' card-status--good' : ''}`}>
               {statusText}
             </span>
             <button
               className={`done-btn${saveStatus === 'saved' ? ' done-btn--active' : ''}`}
               onClick={() => { if (saveStatus === 'saved') setExpanded(false); }}
-              disabled={saveStatus !== 'saved'}
             >
               Done
             </button>
@@ -223,66 +241,108 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
         </>
       ) : (
         /* ── Collapsed: CODE+CREST | pill | CREST+CODE  [Edit] ── */
-        <div className="collapsed-row">
-          <div className="collapsed-row__teams">
-            <div className="collapsed-row__home">
-              <span className="team-code">{teamCode(homeTeam.shortName)}</span>
-              <CrestCircle crestUrl={homeTeam.crestUrl} />
+        <div className="set-row">
+          <div
+            className="set-row__grid"
+            aria-label={`${homeTeam.shortName} ${homeGoals}, ${awayTeam.shortName} ${awayGoals}`}
+          >
+            <div className="score-grid__home">
+              <span className="score-grid__code">{hCode}</span>
+              <span className="chip" aria-hidden="true">
+                {homeTeam.crestUrl && <img src={homeTeam.crestUrl} alt="" />}
+              </span>
             </div>
             <span className="score-pill">{homeGoals}–{awayGoals}</span>
-            <div className="collapsed-row__away">
-              <CrestCircle crestUrl={awayTeam.crestUrl} />
-              <span className="team-code">{teamCode(awayTeam.shortName)}</span>
+            <div className="score-grid__away">
+              <span className="chip" aria-hidden="true">
+                {awayTeam.crestUrl && <img src={awayTeam.crestUrl} alt="" />}
+              </span>
+              <span className="score-grid__code">{aCode}</span>
             </div>
           </div>
-          <button className="edit-btn" onClick={() => setExpanded(true)}>Edit</button>
+          <button className="edit-btn" onClick={() => setExpanded(true)} aria-label="Edit prediction">Edit</button>
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
-// ── Generic fixture card (past / future / locked) ─────────────────────────────
+// ── Fixture card (past / future / locked / signed-out) ───────────────────────
 
-function FixtureCard({ match, roundState }: { match: MatchDto; roundState: RoundState }) {
+function FixtureCard({ match }: { match: MatchDto }) {
   const { homeTeam, awayTeam } = match;
+  const hCode = teamCode(homeTeam.shortName);
+  const aCode = teamCode(awayTeam.shortName);
 
-  let centreEl: React.ReactNode;
-  let subText = '';
-  let subMod = '';
+  const isFinished = match.status === 'finished' && match.homeScore !== null && match.awayScore !== null;
 
-  if (match.status === 'finished' && match.homeScore !== null && match.awayScore !== null) {
-    centreEl = <span className="score-pill">{match.homeScore}–{match.awayScore}</span>;
-    subText = 'FT';
-    subMod = 'finished';
-  } else if (match.status === 'postponed') {
-    centreEl = <span className="score-pill">PPD</span>;
-    subMod = 'postponed';
-  } else if (match.status === 'cancelled') {
-    centreEl = <span className="score-pill">VOI</span>;
-    subMod = 'cancelled';
-  } else {
-    const time = new Date(match.kickoffAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    centreEl = <span className="score-pill">{time}</span>;
-  }
+  const whenText = (() => {
+    const base = formatKickoffForCard(match.kickoffAt);
+    if (isFinished) return `${new Date(match.kickoffAt).toLocaleDateString('en-US', { weekday: 'short' })} · Full time · Locked`;
+    if (match.status === 'postponed') return `${new Date(match.kickoffAt).toLocaleDateString('en-US', { weekday: 'short' })} · Postponed`;
+    if (match.status === 'cancelled') return `${new Date(match.kickoffAt).toLocaleDateString('en-US', { weekday: 'short' })} · Cancelled`;
+    if (match.isLocked) return `${base} · Locked`;
+    return base;
+  })();
+
+  const ptsText = match.prediction?.points != null ? `+${match.prediction.points} pts` : null;
+
+  const pickText = (() => {
+    if (!match.prediction) return null;
+    const { homeGoals, awayGoals, result } = match.prediction;
+    const resultLabel =
+      result === 'exact' ? 'Exact'
+      : result === 'outcome' ? 'Result'
+      : result === 'miss' ? 'Miss'
+      : null;
+    return { score: `${homeGoals}–${awayGoals}`, result: resultLabel };
+  })();
 
   return (
-    <div className={`match-card match-card--${roundState}`}>
-      <div className="fixture-row">
-        <div className="fixture-row__home">
-          <span className="team-code">{teamCode(homeTeam.shortName)}</span>
-          <CrestCircle crestUrl={homeTeam.crestUrl} />
+    <article className="card" style={{ gap: '8px' }}>
+      <div className="card-header">
+        <span className="card-header__when">{whenText}</span>
+        {ptsText && <span className="pts-badge">{ptsText}</span>}
+      </div>
+      <div
+        className="score-grid"
+        aria-label={isFinished
+          ? `${homeTeam.shortName} ${match.homeScore}, ${awayTeam.shortName} ${match.awayScore}`
+          : `${homeTeam.shortName} vs ${awayTeam.shortName}`}
+      >
+        <div className="score-grid__home">
+          <span className="score-grid__code">{hCode}</span>
+          <span className="chip" aria-hidden="true">
+            {homeTeam.crestUrl && <img src={homeTeam.crestUrl} alt="" />}
+          </span>
         </div>
-        <div className="fixture-row__centre">
-          {centreEl}
-          {subText && <div className={`fixture-row__sub fixture-row__sub--${subMod}`}>{subText}</div>}
-        </div>
-        <div className="fixture-row__away">
-          <CrestCircle crestUrl={awayTeam.crestUrl} />
-          <span className="team-code">{teamCode(awayTeam.shortName)}</span>
+        {isFinished ? (
+          <span className="score-pill">{match.homeScore}–{match.awayScore}</span>
+        ) : match.status === 'postponed' ? (
+          <span className="kickoff-time">PPD</span>
+        ) : match.status === 'cancelled' ? (
+          <span className="kickoff-time">VOI</span>
+        ) : (
+          <span className="kickoff-time">
+            {new Date(match.kickoffAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
+          </span>
+        )}
+        <div className="score-grid__away">
+          <span className="chip" aria-hidden="true">
+            {awayTeam.crestUrl && <img src={awayTeam.crestUrl} alt="" />}
+          </span>
+          <span className="score-grid__code">{aCode}</span>
         </div>
       </div>
-    </div>
+      {pickText && (
+        <span className="pick-line">
+          Your pick: {pickText.score}
+          {pickText.result && (
+            <> · <span className="pick-line__result">{pickText.result}</span></>
+          )}
+        </span>
+      )}
+    </article>
   );
 }
 
@@ -321,13 +381,13 @@ function MatchCard({
     );
   }
 
-  return <FixtureCard match={match} roundState={roundState} />;
+  return <FixtureCard match={match} />;
 }
 
 // ── App ──────────────────────────────────────────────────────────────────────
 
 export default function App() {
-  // Dark mode
+  // Dark mode — set before paint to avoid flash
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('theme');
     if (saved === 'dark') return true;
@@ -468,7 +528,6 @@ export default function App() {
     : displayRound === openRound ? 'open'
     : 'future';
 
-  const groups = groupByDate(roundMatches);
   const isSignedIn = currentUser !== null && currentUser !== undefined;
   const avatarInitial = isSignedIn
     ? (currentUser.username ?? currentUser.email).charAt(0).toUpperCase()
@@ -476,38 +535,77 @@ export default function App() {
 
   const predictedCount = roundMatches.filter(m => m.prediction !== null).length;
   const roundPoints = roundMatches.reduce((sum, m) => sum + (m.prediction?.points ?? 0), 0);
+  const totalMatches = roundMatches.length;
+
+  const roundSubtitle =
+    roundState === 'open'   ? 'Open · each match locks at kickoff'
+    : roundState === 'future' ? 'Predictions not open yet'
+    : '';
+
+  // Shared round nav button content
+  const prevBtn = (className: string, iconSize?: number) => (
+    <button
+      className={className}
+      onClick={() => displayRound && navigate(displayRound - 1)}
+      disabled={!displayRound || displayRound <= 1}
+      aria-label="Previous round"
+    >
+      <IconChevronLeft size={iconSize} />
+    </button>
+  );
+
+  const nextBtn = (className: string, iconSize?: number) => (
+    <button
+      className={className}
+      onClick={() => displayRound && navigate(displayRound + 1)}
+      disabled={!displayRound || displayRound >= MAX_ROUND}
+      aria-label="Next round"
+    >
+      <IconChevronRight size={iconSize} />
+    </button>
+  );
 
   return (
     <>
       {/* ── Header ── */}
-      <header className="header">
-        <div className="header__left">
-          <div className="header__logo">FP</div>
-          <span className="header__wordmark">FootyProphet</span>
-          <nav className="header__nav">
-            <a href="/" className="header__nav-link header__nav-link--active">Fixtures</a>
-            <a href="/leaderboard" className="header__nav-link">Leaderboard</a>
-          </nav>
-        </div>
+      <header className="fp-header">
+        <div className="fp-header__inner">
+          {/* Logo + desktop nav */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
+            <a href="/" className="fp-logo">
+              <span className="fp-logo__badge">FP</span>
+              <span className="fp-logo__name">FootyProphet</span>
+            </a>
+            <nav className="header-nav" aria-label="Main">
+              <a href="/" className="header-nav__link header-nav__link--active">Fixtures</a>
+              <a href="/leaderboard" className="header-nav__link">Leaderboard</a>
+            </nav>
+          </div>
 
-        <div className="header__right">
-          <button
-            className="theme-toggle"
-            onClick={() => setDarkMode(d => !d)}
-            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {darkMode ? '☀' : '🌙'}
-          </button>
+          {/* Theme toggle + user */}
+          <div className="fp-header__right">
+            <button
+              className="theme-btn"
+              onClick={() => setDarkMode(d => !d)}
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {darkMode ? <IconSun /> : <IconMoon />}
+            </button>
 
-          {currentUser === null && (
-            <button className="btn-signin" onClick={handleSignIn}>Sign in</button>
-          )}
+            {/* Desktop: avatar + username text */}
+            {isSignedIn && (
+              <div className="desktop-user">
+                <span className="avatar" aria-hidden="true">{avatarInitial}</span>
+                @{currentUser.username ?? currentUser.email.split('@')[0]}
+              </div>
+            )}
 
-          {isSignedIn && (
-            <>
-              {currentUser.username && (
-                <span className="header__username">@{currentUser.username}</span>
-              )}
+            {/* Mobile: avatar with dropdown / Sign in button */}
+            {currentUser === null && (
+              <button className="sign-in-btn" onClick={handleSignIn}>Sign in</button>
+            )}
+
+            {isSignedIn && (
               <div className="avatar-wrap" ref={avatarRef}>
                 <button
                   className="avatar"
@@ -525,18 +623,30 @@ export default function App() {
                   </div>
                 )}
               </div>
-            </>
-          )}
+            )}
+          </div>
         </div>
       </header>
+
+      {/* ── Round nav bar (mobile only, sticky below header) ── */}
+      {displayRound !== null && (
+        <nav className="round-bar" aria-label="Round">
+          {prevBtn('round-bar__btn')}
+          <div className="round-bar__center">
+            <h1 className="round-bar__title">Round {displayRound}</h1>
+            {roundSubtitle && <span className="round-bar__sub">{roundSubtitle}</span>}
+          </div>
+          {nextBtn('round-bar__btn')}
+        </nav>
+      )}
 
       {/* ── Username picker banner ── */}
       {isSignedIn && currentUser.username === null && (
         <div className="username-banner">
-          <form className="username-form" onSubmit={handleChooseUsername}>
-            <span className="username-banner__label">Choose a username to start predicting:</span>
+          <span className="username-banner__label">Choose a username to start predicting:</span>
+          <form style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }} onSubmit={handleChooseUsername}>
             <input
-              className="username-form__input"
+              className="username-input"
               type="text"
               placeholder="e.g. alex123"
               value={usernameInput}
@@ -545,96 +655,90 @@ export default function App() {
               maxLength={20}
               required
             />
-            <button className="btn-sm" type="submit" disabled={usernameSubmitting}>
+            <button className="username-btn" type="submit" disabled={usernameSubmitting}>
               {usernameSubmitting ? 'Saving…' : 'Save'}
             </button>
-            {usernameError && <span className="username-form__error">{usernameError}</span>}
           </form>
+          {usernameError && <span className="username-error">{usernameError}</span>}
         </div>
       )}
 
-      {/* ── Main content ── */}
-      <main className="main">
-        <div className="round-section">
-          {/* Round navigator */}
-          {displayRound !== null && (
-            <div className="round-nav">
-              <button
-                className="round-nav__btn"
-                onClick={() => navigate(displayRound - 1)}
-                disabled={displayRound <= 1}
-                aria-label="Previous round"
-              >
-                ‹
-              </button>
-              <div className="round-nav__label">
-                <div className="round-nav__title">Round {displayRound}</div>
-                {roundState === 'open' && (
-                  <div className="round-nav__subtitle">Open · each match locks at kickoff</div>
-                )}
+      {/* ── Main ── */}
+      <main className="fp-main">
+        {/* Round row + stats (desktop only) */}
+        {displayRound !== null && (
+          <div className="round-row">
+            <div className="round-row__left">
+              {prevBtn('round-row__btn', 18)}
+              <div className="round-row__title-wrap">
+                <h1 className="round-row__title">Round {displayRound}</h1>
+                {roundSubtitle && <span className="round-row__sub">{roundSubtitle}</span>}
               </div>
-              <button
-                className="round-nav__btn"
-                onClick={() => navigate(displayRound + 1)}
-                disabled={displayRound >= MAX_ROUND}
-                aria-label="Next round"
-              >
-                ›
-              </button>
+              {nextBtn('round-row__btn', 18)}
             </div>
-          )}
-
-          {/* Stats (open round + signed in) */}
-          {roundState === 'open' && isSignedIn && !loading && (
-            <div className="round-stats">
-              <div className="round-stat">
-                <div className="round-stat__label">Predicted</div>
-                <div className="round-stat__value">
-                  {predictedCount} <span>of {roundMatches.length}</span>
+            {isSignedIn && !loading && (
+              <div className="stats-boxes">
+                <div className="stats-box">
+                  <span className="stats-box__label">Predicted</span>
+                  <span className="stats-box__value">
+                    {predictedCount}{' '}
+                    <span className="stats-box__of">of {totalMatches}</span>
+                  </span>
+                </div>
+                <div className="stats-box">
+                  <span className="stats-box__label">Round points</span>
+                  <span className="stats-box__value">{roundPoints}</span>
                 </div>
               </div>
-              <div className="round-stat">
-                <div className="round-stat__label">Round points</div>
-                <div className="round-stat__value">{roundPoints}</div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {roundState === 'future' && !loading && (
-          <p className="round-notice">Predictions for this round aren't open yet.</p>
+            )}
+          </div>
         )}
 
-        {loading && <p className="status-message">Loading…</p>}
-        {error && <p className="status-message">{error}</p>}
-
-        {!loading && !error && groups.map(([date, dayMatches]) => (
-          <div key={date} className="date-group">
-            <div className="date-heading">{date}</div>
-            <div className="match-list">
-              {dayMatches.map(m => (
-                <MatchCard
-                  key={m.id}
-                  match={m}
-                  season={season}
-                  roundState={roundState}
-                  currentUser={currentUser}
-                  onPredictionSaved={handlePredictionSaved}
-                  onBankerChange={handleBankerChange}
-                />
-              ))}
+        {/* Mobile stats card */}
+        {isSignedIn && !loading && (
+          <div className="stats-card">
+            <div className="stats-card__group">
+              <span className="stats-card__label">Predicted</span>
+              <span className="stats-card__value">
+                {predictedCount}{' '}
+                <span className="stats-card__of">of {totalMatches}</span>
+              </span>
+            </div>
+            <div className="stats-card__group stats-card__group--right">
+              <span className="stats-card__label">Round points</span>
+              <span className="stats-card__value">{roundPoints}</span>
             </div>
           </div>
-        ))}
+        )}
+
+        {/* Match cards */}
+        {loading && <p className="status-msg">Loading…</p>}
+        {error && <p className="status-msg">{error}</p>}
+
+        {!loading && !error && (
+          <div className="cards-area">
+            {roundMatches.map(m => (
+              <MatchCard
+                key={m.id}
+                match={m}
+                season={season}
+                roundState={roundState}
+                currentUser={currentUser}
+                onPredictionSaved={handlePredictionSaved}
+                onBankerChange={handleBankerChange}
+              />
+            ))}
+          </div>
+        )}
       </main>
 
       {/* ── Mobile bottom nav ── */}
-      <nav className="bottom-nav" aria-label="Main navigation">
-        <a href="/" className="bottom-nav__item bottom-nav__item--active">
+      <nav className="bottom-nav" aria-label="Main">
+        <a href="/" className="bottom-nav__link bottom-nav__link--active">
           <IconCalendar />
           Fixtures
         </a>
-        <a href="/leaderboard" className="bottom-nav__item">
+        <a href="/leaderboard" className="bottom-nav__link">
           <IconBars />
           Leaderboard
         </a>
