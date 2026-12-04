@@ -60,7 +60,9 @@ earn points when results come in, and compete on leaderboards. The product name 
 - Web uses `fetch` (no axios). Wrap it in a small typed helper that checks `response.ok`.
 - Validate incoming request bodies at runtime (Zod). Types alone don't validate external data.
 - The shell is zsh: avoid unmatched globs in commands (e.g. `rm -rf packages/*/node_modules`).
-- No test runner is configured yet (planned in step 9 for scoring/locking logic).
+- Test runner: **Vitest** in `apps/api`. Run with `npm run test -w apps/api`.
+  Tests live in `apps/api/src/routes/__tests__/`. They hit the live DB (no mocks for the DB;
+  only `better-auth` is mocked). Step 9 will add scoring/locking logic tests.
 - Useful commands:
   - `npm run dev -w apps/api` / `npm run dev -w apps/web`
   - `npm run typecheck -w apps/api`
@@ -68,6 +70,7 @@ earn points when results come in, and compete on leaderboards. The product name 
   - `npm run preview -w apps/web`
   - `npm run db:generate -w apps/api -- --name <description>` / `npm run db:migrate -w apps/api`
   - `npm run sync:fixtures -w apps/api`
+  - `npm run test -w apps/api`
 
 ## Game rules (source of truth)
 
@@ -290,7 +293,9 @@ visible list when outside the top N, with their actual rank shown.
 6. ✅ Auth: Better Auth + Google + username picker. Migration `0001_add-auth-tables` applied.
 7. ✅ Predictions: upsert endpoint, banker endpoint, server-side locking, autosave UI.
    Also: sync saves scores for FINISHED matches; card status label driven by `status` field
-   (`finished` → "Full time", locked non-finished → "In progress", etc.).
+   (`finished` → "Full time", locked non-finished → "In progress", etc.); "This match has
+   started · locked" shown when match kicks off mid-prediction; view-only past/future/signed-out
+   views; Vitest integration tests for all prediction + banker edge cases (15 tests, all pass).
 8. ⏳ **Next — Scoring job** + both leaderboards + GitHub Actions schedules.
 9. Polish: UI design pass, signed-out home page ✅, tests for the scoring/locking logic, README (from `docs/decisions.md`),
    demo video.

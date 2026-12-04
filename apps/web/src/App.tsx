@@ -222,9 +222,16 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
   const statusText = isSet
     ? 'Saved · tap Edit to change'
     : done
-      ? (saveStatus === 'saving' ? 'Saving…' : 'Saved automatically')
-      : 'Set your prediction';
-  const statusColor = !isSet && done && saveStatus === 'saved' ? 'var(--good)' : 'var(--muted)';
+      ? (saveStatus === 'saving'   ? 'Saving…'
+       : saveStatus === 'started'  ? 'This match has started · locked'
+       : saveStatus === 'error'    ? 'Save failed · try again'
+       : 'Saved automatically')
+    : 'Set your prediction';
+  const statusColor =
+    (!isSet && done && saveStatus === 'started') ? 'var(--banker)'
+    : (!isSet && done && saveStatus === 'error')   ? 'var(--banker)'
+    : (!isSet && done && saveStatus === 'saved')   ? 'var(--good)'
+    : 'var(--muted)';
 
   const btnBg     = isSet ? 'var(--surface)' : (done ? '#15803D' : 'var(--seg)');
   const btnColor  = isSet ? 'var(--text3)'   : (done ? '#FFFFFF'  : 'var(--muted)');
