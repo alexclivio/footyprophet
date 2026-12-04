@@ -71,6 +71,7 @@ earn points when results come in, and compete on leaderboards. The product name 
   - `npm run db:generate -w apps/api -- --name <description>` / `npm run db:migrate -w apps/api`
   - `npm run sync:fixtures -w apps/api`
   - `npm run score:results -w apps/api`
+  - `npm run seed -w apps/api` / `npm run seed:clean -w apps/api` (dev only; needs `SEED_ALLOWED=true`)
   - `npm run test -w apps/api`
 
 ## Game rules (source of truth)
@@ -315,12 +316,28 @@ Target: playable v1 (steps 2–8) live by mid/late December; polish in early Jan
 
 ## Open items and known issues
 
-- **Dev and production share the same Neon database.** There is currently only one database;
-  local dev writes to the same tables as production. This is fine while there are no real users,
-  but before launch (or before anyone else joins): create a Neon branch (`dev` branch from the
-  Neon console) and point `DATABASE_URL` in `apps/api/.env` at the branch. The branch is a
-  copy-on-write fork — it starts with the same data and migrations but diverges from there.
-  Do NOT run migrations locally until this is set up, as they apply to the shared production DB.
+- **Database environments — dev branch vs production main:**
+  - `apps/api/.env` (local) points at the **Neon dev branch** (`ep-solitary-lake-…`).
+    This is a copy-on-write fork of production; local writes never touch the production DB.
+  - Production (`DATABASE_URL` on Render) points at the **Neon main branch**.
+  - **Running migrations:** run `npm run db:generate -w apps/api -- --name <desc>` and
+    `npm run db:migrate -w apps/api` locally (applies to the dev branch). To apply the same
+    migration to production, run once with the Neon main branch connection string:
+    ```
+    DATABASE_URL="<neon-main-url>" npm run db:migrate -w apps/api
+    ```
+    Then Render will pick it up on next deploy. Never run `drizzle-kit push`.
+  - **Seed scripts** (dev only): `apps/api/.env` must have `SEED_ALLOWED=true` (never set
+    this on Render). Scripts:
+    - `npm run seed -w apps/api` — creates 8 fake users (`@seed.footyprophet.test`) with
+      predictions on rounds 12 and 13, calls `scorePrediction()` directly, and prints an
+      expected-vs-actual points table. Add `-- --me <username>` to also insert predictions
+      for a real user (places them mid-table). Idempotent: wipes seed users first.
+    - `npm run seed:clean -w apps/api` — removes only seed users and their predictions.
+  - The seed verifies the leaderboard scenarios: two users tied on points/separated by exact
+    count (carol vs dave, rank 3 vs 4), two users tied on everything (eve & frank, rank 5,5),
+    one banker exact (+6 pts), one banker miss (0 pts), one user with no predictions (henry,
+    absent from leaderboard).
 - **UI polish backlog** — see section below; to be addressed in step 9.
 
 ## UI polish backlog

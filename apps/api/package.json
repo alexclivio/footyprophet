@@ -11,6 +11,8 @@
     "db:migrate": "drizzle-kit migrate",
     "sync:fixtures": "tsx src/scripts/syncFixtures.ts",
     "score:results": "tsx src/scripts/scoreResults.ts",
+    "seed": "tsx src/scripts/seed.ts",
+    "seed:clean": "tsx src/scripts/seedClean.ts",
     "test": "vitest run"
   },
   "dependencies": {
