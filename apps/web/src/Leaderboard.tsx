@@ -518,8 +518,9 @@ export default function Leaderboard() {
                   }
                   return <p className="lb-aside__desc">{desc}</p>;
                 })()}
-                <a href={tab === 'round' && selectedRound !== null
-                    ? `/round/${selectedRound}` : '/round/1'}
+                <a href={tab === 'round'
+                    ? `/round/${selectedRound ?? currentRound ?? 1}`
+                    : `/round/${currentRound ?? 1}`}
                   className="lb-aside__link"
                 >
                   View my predictions
