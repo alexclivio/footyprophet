@@ -84,6 +84,15 @@ function IconStar({ filled }: { filled: boolean }) {
   );
 }
 
+function IconLock() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </svg>
+  );
+}
+
 // ── Prediction card (open round, not locked, signed in with username) ─────────
 
 interface PredictionCardProps {
@@ -243,13 +252,14 @@ function PredictionCard({ match, season, bankerIsLocked, onPredictionSaved, onBa
       <div className="card-row-top">
         <span className="card-when">{formatKickoffForCard(match.kickoffAt)}</span>
         <button
-          className={`banker-btn${isBanker ? ' banker-btn--on' : ''}`}
+          className={`banker-btn${isBanker ? ' banker-btn--on' : ''}${bankerIsLocked && !isBanker ? ' banker-btn--locked' : ''}`}
           onClick={handleBankerClick}
           disabled={bankerLoading || (bankerIsLocked && !isBanker)}
           aria-pressed={isBanker}
           aria-disabled={bankerIsLocked && !isBanker}
+          title={bankerIsLocked && !isBanker ? 'Your 2× points match is locked in for this round.' : undefined}
         >
-          <IconStar filled={isBanker} />
+          {bankerIsLocked && !isBanker ? <IconLock /> : <IconStar filled={isBanker} />}
           2× points
         </button>
       </div>
@@ -303,13 +313,10 @@ function PredictionCard({ match, season, bankerIsLocked, onPredictionSaved, onBa
       {/* Row 5: Status text + Done/Edit button */}
       <div className="card-row-bottom">
         <span className="card-status" style={{ color: statusColor }}>
-          {isSet ? (
-            <><span className="card-status__saved">Saved</span> · tap Edit to change</>
-          ) : bankerIsLocked && !isBanker && saveStatus !== 'saving' && saveStatus !== 'error' && saveStatus !== 'started' ? (
-            'Your 2× points match is locked in for this round.'
-          ) : (
-            statusText
-          )}
+          {isSet
+            ? <><span className="card-status__saved">Saved</span> · tap Edit to change</>
+            : statusText
+          }
         </span>
         <button
           className="card-btn"
@@ -821,7 +828,10 @@ export default function App() {
         {/* 2× hint text: open round, signed in with username */}
         {isSignedIn && currentUser.username !== null && roundState === 'open' && !loading && (
           <p className="hint-text">
-            Pick one match per round for <span className="hint-text__banker">2× points</span>.
+            {bankerIsLocked
+              ? 'Your 2× points match is locked in for this round.'
+              : <>Pick one match per round for <span className="hint-text__banker">2× points</span>.</>
+            }
           </p>
         )}
 

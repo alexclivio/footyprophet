@@ -509,6 +509,19 @@ body {
   color: var(--banker);
 }
 
+.banker-btn--locked {
+  background: var(--seg);
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+  pointer-events: auto; /* keep cursor visible even though button is disabled */
+}
+
+.banker-btn--locked:hover {
+  background: var(--seg);
+  color: var(--muted);
+}
+
 /* +N pts badge (locked/past cards) */
 .pts-badge {
   padding: 4px 8px;
