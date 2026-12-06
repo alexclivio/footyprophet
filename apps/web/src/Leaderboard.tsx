@@ -514,7 +514,7 @@ export default function Leaderboard() {
                   const behind = firstPts - myPts;
                   let desc = ownRow.rank === 1 ? "You're 1st." : `${behind} point${behind === 1 ? '' : 's'} behind 1st.`;
                   if (bestRound) {
-                    desc += ` Best round: Round ${bestRound.round}, ${bestRound.points} pts.`;
+                    desc += ` Best round: Round ${bestRound.round}, ${bestRound.points} points.`;
                   }
                   return <p className="lb-aside__desc">{desc}</p>;
                 })()}

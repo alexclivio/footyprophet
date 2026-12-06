@@ -255,25 +255,50 @@ Test at **390, 768, 1024, and 1280 px** widths before marking any UI step done.
 - On load: read `localStorage.theme`; fall back to `window.matchMedia`.
 - Apply by setting `data-theme="dark"` on `<html>` (or remove it for light).
 
-### Prediction card behaviour (open round only)
+### Match card structure (all states)
 
-- **Untouched card:** shows "– –" for the score and "Set your prediction" prompt.
-  An untouched 0–0 is **not** a prediction — the user must actively tap a stepper.
-- **Active card:** +/− steppers for home and away goals. Every tap autosaves immediately
-  (debounce ≤ 300 ms). Show a small "Saved ✓" indicator after each save.
-- **Collapsed card (after first save):** one-line summary — `INT 2–1 MIL · Saved ✓` —
-  plus an **Edit** button. Tapping Edit reopens the full card.
-- **Locked card (kickoff passed):** show the submitted score read-only; no Edit button;
-  lock icon or "Locked" label.
-- **Banker:** a toggle on each active card; only one per round. Highlight with `--banker`
-  colour. Banker cannot be set or moved on a locked match.
+Every card — open, locked, finished, or future — uses the same 5-row DOM so card heights
+never shift between states. `visibility:hidden` (not `display:none`) is used to preserve
+layout space for invisible elements.
 
-### Finished match card
+```
+Row 1: header  (min-height 36px) — kickoff / status text  |  badge or 2× button
+Row 2: labels  (height 16px)     — "YOU" and "FT" column headers (hidden unless finished)
+Row 3: home    (min-height 44px) — team  |  [−] pick [+] ft-score
+Row 4: away    (min-height 44px) — team  |  [−] pick [+] ft-score
+Row 5: footer  (min-height 44px) — status text  |  Done/Edit button (open only)
+```
 
-- Points badge **top-right**: `+3 pts` (green), `+1 pt`, `+0 pts` (muted), or `+6 pts`
-  (banker exact — amber).
-- Below the score: `Your pick: 2–1 · Exact` / `· Result` / `· Miss`.
-- Banker doubles shown as `Banker ×2` label alongside the pick line.
+- **Score column:** `[−][PICK][+][FT]` — all four elements always rendered.
+  `−` and `+` steppers are `visibility:hidden` when not editing.
+  `FT` score and the "YOU / FT" label row are `visibility:hidden` unless the match is finished.
+  The **user's pick** is always the large (20 px) number; the actual final score is smaller (16 px,
+  muted) in the FT column.
+
+- **Header right:**
+  - Open: 2× banker toggle button
+  - Finished: points badge — `+3 pts` / `+1 pt` / `0 pts` (muted) / `+6 pts` (amber banker)
+  - Locked: nothing
+
+- **Footer status text** (by state):
+  - Open, no pick yet: `'Set your prediction'`
+  - Open, saving: `'Saving…'`
+  - Open, saved and collapsed: `'Saved · tap Edit to change'`
+  - Open, saved and editing: `'Saved automatically'`
+  - Locked + pick: `'Waiting for result'`
+  - Locked + no pick: `'No pick'`
+  - Finished, exact score: `'Exact score'` (green)
+  - Finished, correct result: `'Correct result'` (green)
+  - Finished, wrong result: `'Wrong result'` (muted)
+  - Finished, no pick: `'No pick'` (muted)
+  - Append `'· 2× points'` in `--banker` colour whenever the card is the user's banker **and**
+    they have a prediction — in ALL states (open, locked, finished).
+
+- **Banker match:** amber `--banker-border` on the card in every state.
+  2× toggle on open cards; banker can't be set or moved on a locked match.
+
+- **Points badge text:** `0 pts` (no plus sign for zero), `+1 pt` (singular), `+N pts` otherwise.
+  Badge shown on finished matches for signed-in users (even with 0 pts / no prediction).
 
 ### Leaderboard ranking
 
@@ -295,7 +320,7 @@ visible list when outside the top N, with their actual rank shown.
 6. ✅ Auth: Better Auth + Google + username picker. Migration `0001_add-auth-tables` applied.
 7. ✅ Predictions: upsert endpoint, banker endpoint, server-side locking, autosave UI.
    Also: sync saves scores for FINISHED matches; card status label driven by `status` field
-   (`finished` → "Full time", locked non-finished → "In progress", etc.); "This match has
+   (`finished` → "Full time", locked non-finished → "Locked"); "This match has
    started · locked" shown when match kicks off mid-prediction; view-only past/future/signed-out
    views; Vitest integration tests for all prediction + banker edge cases (15 tests, all pass).
 8. ✅ Scoring job + leaderboards + GitHub Actions schedules:
@@ -307,7 +332,7 @@ visible list when outside the top N, with their actual rank shown.
      tiebreak exact→outcome→username, standard competition ranks, ownRow always returned
    - Leaderboard page at `/leaderboard` and `/leaderboard/season`: Round/Season tabs, round picker
      dropdown, desktop aside card, mobile pinned "You" row, 60s polling while round in progress
-   - Fixture cards show `+N pts` badge (green/amber/muted) and `Your pick: X–Y · Result` once scored
+   - Fixture cards show `+N pts` badge (green/amber/muted) and footer status (`Exact score` / `Correct result` / `Wrong result`) once scored
    - `npm run score:results -w apps/api` for manual runs
 9. Polish: UI design pass, signed-out home page ✅, tests for the scoring/locking logic, README (from `docs/decisions.md`),
    demo video.

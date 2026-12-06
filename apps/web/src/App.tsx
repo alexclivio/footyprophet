@@ -256,7 +256,17 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
         </button>
       </div>
 
-      {/* Row 2: Home team + stepper */}
+      {/* Row 2: YOU/FT label row (always hidden on the prediction card) */}
+      <div className="card-row-labels" aria-hidden="true" style={{ visibility: 'hidden' }}>
+        <div className="card-labels">
+          <span className="lbl-spacer" />
+          <span className="lbl-col">You</span>
+          <span className="lbl-spacer" />
+          <span className="lbl-col">FT</span>
+        </div>
+      </div>
+
+      {/* Row 3: Home team + stepper */}
       <div className="card-row-team">
         <span className="team-label">
           <span className="chip" aria-hidden="true">
@@ -270,10 +280,11 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
             {homeGoals === null ? '–' : homeGoals}
           </span>
           <button className="stepper-btn" style={{ visibility: stepVis }} onClick={() => handleGoalChange('home', 1)} aria-label="More home goals">+</button>
+          <span className="ft-val" style={{ visibility: 'hidden' }} aria-hidden="true">0</span>
         </div>
       </div>
 
-      {/* Row 3: Away team + stepper */}
+      {/* Row 4: Away team + stepper */}
       <div className="card-row-team">
         <span className="team-label">
           <span className="chip" aria-hidden="true">
@@ -287,12 +298,16 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
             {awayGoals === null ? '–' : awayGoals}
           </span>
           <button className="stepper-btn" style={{ visibility: stepVis }} onClick={() => handleGoalChange('away', 1)} aria-label="More away goals">+</button>
+          <span className="ft-val" style={{ visibility: 'hidden' }} aria-hidden="true">0</span>
         </div>
       </div>
 
-      {/* Row 4: Status text + Done/Edit button */}
+      {/* Row 5: Status text + Done/Edit button */}
       <div className="card-row-bottom">
-        <span className="card-status" style={{ color: statusColor }}>{statusText}</span>
+        <span className="card-status" style={{ color: statusColor }}>
+          {statusText}
+          {isBanker && done && <> · <span className="x2-tag">2× points</span></>}
+        </span>
         <button
           className="card-btn"
           onClick={handleDoneOrEdit}
@@ -307,47 +322,79 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
 }
 
 // ── Fixture card (locked / past / future / signed-out) ───────────────────────
-// Same 4-row structure as PredictionCard so grid rows stay the same height.
+// Same 5-row structure as PredictionCard so all cards have the same height.
 
-function FixtureCard({ match }: { match: MatchDto }) {
+function FixtureCard({ match, isSignedIn }: { match: MatchDto; isSignedIn: boolean }) {
   const { homeTeam, awayTeam } = match;
   const isFinished = match.status === 'finished';
+  const isBanker = match.prediction?.isBanker === true;
+  const x2Tag = isBanker && match.prediction !== null;
+
+  const ftVis: React.CSSProperties['visibility'] = isFinished ? 'visible' : 'hidden';
+  const lblVis: React.CSSProperties['visibility'] = isFinished ? 'visible' : 'hidden';
 
   const whenText = (() => {
     const wd = new Date(match.kickoffAt).toLocaleDateString('en-US', { weekday: 'short' });
-    if (isFinished)                    return `${wd} · Full time · Locked`;
+    if (isFinished)                    return `${wd} · Full time`;
     if (match.status === 'postponed')  return `${wd} · Postponed`;
     if (match.status === 'cancelled')  return `${wd} · Cancelled`;
-    if (match.isLocked)                return `${wd} · In progress`;
+    if (match.isLocked)                return `${wd} · Locked`;
     return formatKickoffForCard(match.kickoffAt);
   })();
 
-  const pts = match.prediction?.points ?? null;
-  const ptsText = pts !== null ? `+${pts} pts` : null;
-  const ptsBadgeClass =
-    (pts === 6 || pts === 2) ? 'pts-badge pts-badge--banker'
-    : (pts === 3 || pts === 1) ? 'pts-badge'
-    : 'pts-badge pts-badge--muted';
-
-  const pickText = (() => {
-    if (!match.prediction) return null;
-    const { homeGoals, awayGoals, result, isBanker } = match.prediction;
-    if (homeGoals === null || awayGoals === null) return null;
-    const r = result === 'exact' ? 'Exact' : result === 'outcome' ? 'Result' : result === 'miss' ? 'Miss' : null;
-    return { score: `${homeGoals}–${awayGoals}`, result: r, isBanker };
+  const ptsInfo = (() => {
+    if (!isFinished || !isSignedIn) return null;
+    const pts = match.prediction?.points ?? null;
+    if (pts === null && !match.prediction) {
+      return { text: '0 pts', cls: 'pts-badge pts-badge--muted' };
+    }
+    if (pts === null) return null;
+    const text = pts === 0 ? '0 pts' : pts === 1 ? '+1 pt' : `+${pts} pts`;
+    const cls = (pts === 2 || pts === 6) ? 'pts-badge pts-badge--banker'
+      : (pts === 1 || pts === 3) ? 'pts-badge'
+      : 'pts-badge pts-badge--muted';
+    return { text, cls };
   })();
 
+  const { footerText, footerColor } = (() => {
+    if (isFinished) {
+      const r = match.prediction?.result;
+      if (r === 'exact')   return { footerText: 'Exact score',    footerColor: 'var(--good)' };
+      if (r === 'outcome') return { footerText: 'Correct result', footerColor: 'var(--good)' };
+      if (r === 'miss')    return { footerText: 'Wrong result',   footerColor: 'var(--muted)' };
+      return { footerText: 'No pick', footerColor: 'var(--muted)' };
+    }
+    if (match.isLocked) {
+      return {
+        footerText: match.prediction ? 'Waiting for result' : 'No pick',
+        footerColor: 'var(--muted)',
+      };
+    }
+    return { footerText: '', footerColor: 'var(--muted)' };
+  })();
+
+  const homePickVal = match.prediction?.homeGoals;
+  const awayPickVal = match.prediction?.awayGoals;
+
   return (
-    <article className={`card${pickText?.isBanker ? ' card--banker' : ''}`}>
+    <article className={`card${isBanker ? ' card--banker' : ''}`}>
       {/* Row 1: kickoff time + pts badge */}
       <div className="card-row-top">
         <span className="card-when">{whenText}</span>
-        {ptsText && <span className={ptsBadgeClass}>{ptsText}</span>}
+        {ptsInfo && <span className={ptsInfo.cls}>{ptsInfo.text}</span>}
       </div>
 
-      {/* Row 2: Home team + score.
-          margin-right:48px on the score aligns it with the value in PredictionCard's
-          stepper group (44px button + 4px gap = 48px offset from the right edge). */}
+      {/* Row 2: YOU/FT label row */}
+      <div className="card-row-labels" aria-hidden={!isFinished} style={{ visibility: lblVis }}>
+        <div className="card-labels">
+          <span className="lbl-spacer" />
+          <span className="lbl-col">You</span>
+          <span className="lbl-spacer" />
+          <span className="lbl-col">FT</span>
+        </div>
+      </div>
+
+      {/* Row 3: Home team */}
       <div className="card-row-team">
         <span className="team-label">
           <span className="chip" aria-hidden="true">
@@ -355,12 +402,17 @@ function FixtureCard({ match }: { match: MatchDto }) {
           </span>
           <span className="team-name">{homeTeam.shortName}</span>
         </span>
-        <span className="score-val">
-          {match.homeScore !== null ? match.homeScore : '–'}
-        </span>
+        <div className="stepper-group">
+          <button className="stepper-btn" style={{ visibility: 'hidden' }} aria-hidden="true" tabIndex={-1}>−</button>
+          <span className="stepper-val" style={{ color: homePickVal !== undefined ? 'var(--text)' : 'var(--muted)' }}>
+            {homePickVal !== undefined ? homePickVal : '–'}
+          </span>
+          <button className="stepper-btn" style={{ visibility: 'hidden' }} aria-hidden="true" tabIndex={-1}>+</button>
+          <span className="ft-val" style={{ visibility: ftVis }}>{match.homeScore ?? 0}</span>
+        </div>
       </div>
 
-      {/* Row 3: Away team + score */}
+      {/* Row 4: Away team */}
       <div className="card-row-team">
         <span className="team-label">
           <span className="chip" aria-hidden="true">
@@ -368,20 +420,22 @@ function FixtureCard({ match }: { match: MatchDto }) {
           </span>
           <span className="team-name">{awayTeam.shortName}</span>
         </span>
-        <span className="score-val">
-          {match.awayScore !== null ? match.awayScore : '–'}
-        </span>
+        <div className="stepper-group">
+          <button className="stepper-btn" style={{ visibility: 'hidden' }} aria-hidden="true" tabIndex={-1}>−</button>
+          <span className="stepper-val" style={{ color: awayPickVal !== undefined ? 'var(--text)' : 'var(--muted)' }}>
+            {awayPickVal !== undefined ? awayPickVal : '–'}
+          </span>
+          <button className="stepper-btn" style={{ visibility: 'hidden' }} aria-hidden="true" tabIndex={-1}>+</button>
+          <span className="ft-val" style={{ visibility: ftVis }}>{match.awayScore ?? 0}</span>
+        </div>
       </div>
 
-      {/* Row 4: Pick line (or empty row to maintain uniform card height) */}
+      {/* Row 5: Footer status */}
       <div className="card-row-bottom">
-        {pickText && (
-          <span className="pick-line">
-            Your pick: {pickText.score}
-            {pickText.result && <> · <span className="pick-line__result">{pickText.result}</span></>}
-            {pickText.isBanker && <> · <span className="pick-line__banker">2× points</span></>}
-          </span>
-        )}
+        <span className="card-status" style={{ color: footerColor }}>
+          {footerText}
+          {x2Tag && <> · <span className="x2-tag">2× points</span></>}
+        </span>
       </div>
     </article>
   );
@@ -423,7 +477,7 @@ function MatchCard({
     );
   }
 
-  return <FixtureCard match={match} />;
+  return <FixtureCard match={match} isSignedIn={currentUser !== null && currentUser !== undefined} />;
 }
 
 // ── App ──────────────────────────────────────────────────────────────────────
