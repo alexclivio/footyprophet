@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { fromNodeHeaders } from 'better-auth/node';
@@ -119,17 +119,45 @@ router.put('/rounds/:season/:round/banker', async (req: Request, res: Response) 
     return;
   }
 
-  // Atomically clear the old banker and set the new one
+  // Reject if the user's current banker for this round has already kicked off
+  const [lockedBanker] = await db
+    .select({ matchId: predictions.matchId })
+    .from(predictions)
+    .innerJoin(matches, eq(predictions.matchId, matches.id))
+    .where(and(
+      eq(predictions.userId, userId),
+      eq(predictions.season, season),
+      eq(predictions.round, round),
+      eq(predictions.isBanker, true),
+      sql`${matches.kickoffAt} <= NOW()`,
+    ));
+
+  if (lockedBanker) {
+    res.status(403).json({ error: 'Your 2× pick has already kicked off — you cannot change your banker for this round' });
+    return;
+  }
+
+  // Atomically clear the old banker and set the new one.
+  // The clear step only targets predictions whose match has not yet kicked off,
+  // so a banker can never be stripped once its match has started.
   await db.transaction(async (tx) => {
-    await tx
-      .update(predictions)
-      .set({ isBanker: false, updatedAt: new Date() })
+    const [currentBanker] = await tx
+      .select({ matchId: predictions.matchId, kickoffAt: matches.kickoffAt })
+      .from(predictions)
+      .innerJoin(matches, eq(predictions.matchId, matches.id))
       .where(and(
         eq(predictions.userId, userId),
         eq(predictions.season, season),
         eq(predictions.round, round),
         eq(predictions.isBanker, true),
       ));
+
+    if (currentBanker && new Date() < currentBanker.kickoffAt) {
+      await tx
+        .update(predictions)
+        .set({ isBanker: false, updatedAt: new Date() })
+        .where(and(eq(predictions.userId, userId), eq(predictions.matchId, currentBanker.matchId)));
+    }
 
     await tx
       .update(predictions)

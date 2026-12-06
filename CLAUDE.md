@@ -299,7 +299,15 @@ Row 5: footer  (min-height 44px) — status text  |  Done/Edit button (open only
     they have a prediction — in ALL states (open, locked, finished).
 
 - **Banker match:** amber `--banker-border` on the card in every state.
-  2× toggle on open cards; banker can't be set or moved on a locked match.
+  2× toggle on open cards; banker **cannot be set or moved once its match has kicked off**.
+  - API enforces this: `PUT /api/rounds/:season/:round/banker` returns 403 if the user's current
+    2× match has already kicked off. The transaction also never clears `is_banker` on a prediction
+    whose match has started — the flag is locked in place.
+  - UI enforces this: once the 2× match kicks off, the 2× button on all other open cards is
+    `disabled`. The footer status on those cards reads
+    "Your 2× points match is locked in for this round."
+  - The "· 2× points" suffix in the footer is shown on **locked and finished cards only**
+    (not on open cards; the 2× button already communicates it there).
 
 - **Points badge text:** `0 pts` (no plus sign for zero), `+1 pt` (singular), `+N pts` otherwise.
   Badge shown on finished matches for signed-in users (even with 0 pts / no prediction).

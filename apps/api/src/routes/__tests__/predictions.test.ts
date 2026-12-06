@@ -303,6 +303,57 @@ describe('PUT /api/rounds/:season/:round/banker', () => {
     expect(res.body.error).toMatch(/predict/i);
   });
 
+  it('returns 403 when moving banker off a started match in the open round', async () => {
+    if (!startedMatchInOpenRound || !openRoundMatchId || !openRoundSeason || !openRoundRound) {
+      console.log('skip: requires both a started and a future match in the open round');
+      return;
+    }
+
+    // Insert a prediction for the started match and mark it as the banker
+    await db.insert(predictions).values({
+      userId: testUserId,
+      matchId: startedMatchInOpenRound,
+      season: openRoundSeason,
+      round: openRoundRound,
+      homeGoals: 1,
+      awayGoals: 0,
+      isBanker: true,
+    }).onConflictDoUpdate({
+      target: [predictions.userId, predictions.matchId],
+      set: { isBanker: true, updatedAt: new Date() },
+    });
+
+    // Insert a prediction for the future match (not yet started)
+    await db.insert(predictions).values({
+      userId: testUserId,
+      matchId: openRoundMatchId,
+      season: openRoundSeason,
+      round: openRoundRound,
+      homeGoals: 2,
+      awayGoals: 1,
+    }).onConflictDoNothing();
+
+    mockSignedIn();
+    const res = await request(app)
+      .put(`/api/rounds/${openRoundSeason}/${openRoundRound}/banker`)
+      .send({ matchId: openRoundMatchId });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/kicked off|locked/i);
+
+    // The banker on the started match must NOT have been cleared
+    const [pred] = await db
+      .select({ isBanker: predictions.isBanker })
+      .from(predictions)
+      .where(and(eq(predictions.userId, testUserId), eq(predictions.matchId, startedMatchInOpenRound)));
+    expect(pred?.isBanker).toBe(true);
+
+    // Cleanup
+    await db.update(predictions)
+      .set({ isBanker: false, updatedAt: new Date() })
+      .where(and(eq(predictions.userId, testUserId), eq(predictions.matchId, startedMatchInOpenRound)));
+  });
+
   it('sets the banker when user has a prediction', async () => {
     if (!openRoundMatchId || !openRoundSeason || !openRoundRound) return;
 

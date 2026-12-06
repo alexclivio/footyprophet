@@ -89,11 +89,12 @@ function IconStar({ filled }: { filled: boolean }) {
 interface PredictionCardProps {
   match: MatchDto;
   season: number;
+  bankerIsLocked: boolean;
   onPredictionSaved: (matchId: number, pred: PredictionDto) => void;
   onBankerChange: (newBankerMatchId: number) => () => void;
 }
 
-function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: PredictionCardProps) {
+function PredictionCard({ match, season, bankerIsLocked, onPredictionSaved, onBankerChange }: PredictionCardProps) {
   const { homeTeam, awayTeam } = match;
   const isBanker = match.prediction?.isBanker ?? false;
 
@@ -244,8 +245,9 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
         <button
           className={`banker-btn${isBanker ? ' banker-btn--on' : ''}`}
           onClick={handleBankerClick}
-          disabled={bankerLoading}
+          disabled={bankerLoading || (bankerIsLocked && !isBanker)}
           aria-pressed={isBanker}
+          aria-disabled={bankerIsLocked && !isBanker}
         >
           <IconStar filled={isBanker} />
           2× points
@@ -301,11 +303,13 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
       {/* Row 5: Status text + Done/Edit button */}
       <div className="card-row-bottom">
         <span className="card-status" style={{ color: statusColor }}>
-          {isSet
-            ? <><span className="card-status__saved">Saved</span> · tap Edit to change</>
-            : statusText
-          }
-          {isBanker && done && <> · <span className="x2-tag">2× points</span></>}
+          {isSet ? (
+            <><span className="card-status__saved">Saved</span> · tap Edit to change</>
+          ) : bankerIsLocked && !isBanker && saveStatus !== 'saving' && saveStatus !== 'error' && saveStatus !== 'started' ? (
+            'Your 2× points match is locked in for this round.'
+          ) : (
+            statusText
+          )}
         </span>
         <button
           className="card-btn"
@@ -450,6 +454,7 @@ function MatchCard({
   season,
   roundState,
   currentUser,
+  bankerIsLocked,
   onPredictionSaved,
   onBankerChange,
 }: {
@@ -457,6 +462,7 @@ function MatchCard({
   season: number | null;
   roundState: RoundState;
   currentUser: MeResponse | null | undefined;
+  bankerIsLocked: boolean;
   onPredictionSaved: (matchId: number, pred: PredictionDto) => void;
   onBankerChange: (newBankerMatchId: number) => () => void;
 }) {
@@ -473,6 +479,7 @@ function MatchCard({
       <PredictionCard
         match={match}
         season={season}
+        bankerIsLocked={bankerIsLocked}
         onPredictionSaved={onPredictionSaved}
         onBankerChange={onBankerChange}
       />
@@ -637,6 +644,12 @@ export default function App() {
   const predictedCount = roundMatches.filter(m => m.prediction !== null).length;
   const roundPoints = roundMatches.reduce((sum, m) => sum + (m.prediction?.points ?? 0), 0);
   const totalMatches = roundMatches.length;
+
+  // True when the user's 2× match in this round has already kicked off:
+  // the banker button on other open cards should be disabled.
+  const bankerIsLocked = roundState === 'open' && roundMatches.some(
+    m => m.prediction?.isBanker === true && m.isLocked,
+  );
 
   const roundSubtitle =
     roundState === 'open'   ? 'Open · each match locks at kickoff'
@@ -828,6 +841,7 @@ export default function App() {
                   season={season}
                   roundState={roundState}
                   currentUser={currentUser}
+                  bankerIsLocked={bankerIsLocked}
                   onPredictionSaved={handlePredictionSaved}
                   onBankerChange={handleBankerChange}
                 />
