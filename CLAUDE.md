@@ -269,6 +269,10 @@ Row 4: away    (min-height 44px) — team  |  [−] pick [+] ft-score
 Row 5: footer  (min-height 44px) — status text  |  Done/Edit button (open only)
 ```
 
+- **Header date** (`.card-when`): full date + status, 14 px, font-weight 600, `var(--muted)`.
+  Format: `"Sat, Dec 6 · 11:45 AM"` (open), `"Sat, Dec 6 · Locked"`, `"Sat, Dec 6 · Full time"`,
+  etc. No "· Saved" appended to the header.
+
 - **Score column:** `[−][PICK][+][FT]` — all four elements always rendered.
   `−` and `+` steppers are `visibility:hidden` when not editing.
   `FT` score and the "YOU / FT" label row are `visibility:hidden` unless the match is finished.
@@ -280,13 +284,13 @@ Row 5: footer  (min-height 44px) — status text  |  Done/Edit button (open only
   - Finished: points badge — `+3 pts` / `+1 pt` / `0 pts` (muted) / `+6 pts` (amber banker)
   - Locked: nothing
 
-- **Footer status text** (by state):
-  - Open, no pick yet: `'Set your prediction'`
-  - Open, saving: `'Saving…'`
-  - Open, saved and collapsed: `'Saved · tap Edit to change'`
-  - Open, saved and editing: `'Saved automatically'`
-  - Locked + pick: `'Waiting for result'`
-  - Locked + no pick: `'No pick'`
+- **Footer status text** (13 px, font-weight 600) by state:
+  - Open, no pick yet: `'Set your prediction'` (muted)
+  - Open, saving: `'Saving…'` (muted)
+  - Open, saved and collapsed: `'Saved · tap Edit to change'` — "Saved" in `var(--good)`, rest muted
+  - Open, saved and editing: `'Saved automatically'` (green)
+  - Locked + pick: `'Waiting for result'` (muted)
+  - Locked + no pick: `'No pick'` (muted)
   - Finished, exact score: `'Exact score'` (green)
   - Finished, correct result: `'Correct result'` (green)
   - Finished, wrong result: `'Wrong result'` (muted)

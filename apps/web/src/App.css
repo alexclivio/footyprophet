@@ -460,8 +460,7 @@ body {
   min-height: 36px;
 }
 
-.card-when  { font-size: 13px; color: var(--muted); }
-.card-saved { color: var(--good); font-weight: 600; }
+.card-when { font-size: 14px; font-weight: 600; color: var(--muted); }
 
 /* Row 2 — YOU / FT label row */
 .card-row-labels {
@@ -619,7 +618,8 @@ body {
   margin-top: 4px;
 }
 
-.card-status { font-size: 12px; font-weight: 600; }
+.card-status { font-size: 13px; font-weight: 600; }
+.card-status__saved { color: var(--good); }
 
 .card-btn {
   min-height: 44px;

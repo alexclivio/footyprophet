@@ -19,8 +19,9 @@ function getUrlRound(): number | null {
 function formatKickoffForCard(isoString: string): string {
   const d = new Date(isoString);
   const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
+  const monthDay = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  return `${weekday} · ${time}`;
+  return `${weekday}, ${monthDay} · ${time}`;
 }
 
 // ── SVG icons ────────────────────────────────────────────────────────────────
@@ -219,13 +220,11 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
   const isSet = mode === 'set' && done;
   const stepVis: React.CSSProperties['visibility'] = isSet ? 'hidden' : 'visible';
 
-  const statusText = isSet
-    ? 'Saved · tap Edit to change'
-    : done
-      ? (saveStatus === 'saving'   ? 'Saving…'
-       : saveStatus === 'started'  ? 'This match has started · locked'
-       : saveStatus === 'error'    ? 'Save failed · try again'
-       : 'Saved automatically')
+  const statusText = done
+    ? (saveStatus === 'saving'   ? 'Saving…'
+     : saveStatus === 'started'  ? 'This match has started · locked'
+     : saveStatus === 'error'    ? 'Save failed · try again'
+     : 'Saved automatically')
     : 'Set your prediction';
   const statusColor =
     (!isSet && done && saveStatus === 'started') ? 'var(--banker)'
@@ -241,10 +240,7 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
     <article className={`card${isBanker ? ' card--banker' : ''}`}>
       {/* Row 1: kickoff time + 2× button */}
       <div className="card-row-top">
-        <span className="card-when">
-          {formatKickoffForCard(match.kickoffAt)}
-          {isSet && saveStatus === 'saved' && <span className="card-saved"> · Saved</span>}
-        </span>
+        <span className="card-when">{formatKickoffForCard(match.kickoffAt)}</span>
         <button
           className={`banker-btn${isBanker ? ' banker-btn--on' : ''}`}
           onClick={handleBankerClick}
@@ -305,7 +301,10 @@ function PredictionCard({ match, season, onPredictionSaved, onBankerChange }: Pr
       {/* Row 5: Status text + Done/Edit button */}
       <div className="card-row-bottom">
         <span className="card-status" style={{ color: statusColor }}>
-          {statusText}
+          {isSet
+            ? <><span className="card-status__saved">Saved</span> · tap Edit to change</>
+            : statusText
+          }
           {isBanker && done && <> · <span className="x2-tag">2× points</span></>}
         </span>
         <button
@@ -334,11 +333,14 @@ function FixtureCard({ match, isSignedIn }: { match: MatchDto; isSignedIn: boole
   const lblVis: React.CSSProperties['visibility'] = isFinished ? 'visible' : 'hidden';
 
   const whenText = (() => {
-    const wd = new Date(match.kickoffAt).toLocaleDateString('en-US', { weekday: 'short' });
-    if (isFinished)                    return `${wd} · Full time`;
-    if (match.status === 'postponed')  return `${wd} · Postponed`;
-    if (match.status === 'cancelled')  return `${wd} · Cancelled`;
-    if (match.isLocked)                return `${wd} · Locked`;
+    const d = new Date(match.kickoffAt);
+    const wd = d.toLocaleDateString('en-US', { weekday: 'short' });
+    const md = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const fullDate = `${wd}, ${md}`;
+    if (isFinished)                    return `${fullDate} · Full time`;
+    if (match.status === 'postponed')  return `${fullDate} · Postponed`;
+    if (match.status === 'cancelled')  return `${fullDate} · Cancelled`;
+    if (match.isLocked)                return `${fullDate} · Locked`;
     return formatKickoffForCard(match.kickoffAt);
   })();
 
