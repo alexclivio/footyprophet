@@ -61,9 +61,9 @@ if (!isUsernameContentAllowed(newUsername)) {
 
   await db
     .update(user)
-    .set({ username: newUsername, usernameChangedAt: new Date(), updatedAt: new Date() })
+    .set({ username: newUsername, usernameChangedAt: null, updatedAt: new Date() })
     .where(eq(user.id, target.id));
 
-  console.log(`Renamed @${target.username} → @${newUsername} (cooldown bypassed).`);
+  console.log(`Renamed @${target.username} → @${newUsername} (cooldown cleared; user can rename immediately).`);
   process.exit(0);
 })();
