@@ -29,6 +29,13 @@
       "when": 1796621096348,
       "tag": "0003_add-username-changed-at",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796625514458,
+      "tag": "0004_add-kit-customization",
+      "breakpoints": true
     }
   ]
 }

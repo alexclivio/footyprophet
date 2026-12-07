@@ -47,6 +47,57 @@ export interface MeResponse {
   name: string;            // Google display name; used as avatar-initial fallback
   username: string | null; // null until the user picks one after first login
   usernameChangedAt: string | null; // ISO string; null = never changed / first pick not done
+  kitPattern: string | null;
+  kitPrimary: string | null;
+  kitSecondary: string | null;
+  kitText: string | null;
+}
+
+// ── Kit customisation constants (shared between API validation and frontend) ──
+
+export const KIT_PATTERNS = ['plain', 'stripes', 'sash', 'halves'] as const;
+export type KitPattern = typeof KIT_PATTERNS[number];
+
+/** Palette name → hex. Order is preserved for display. */
+export const KIT_PALETTE: Record<string, string> = {
+  black:      '#0F172A',
+  white:      '#FFFFFF',
+  blue:       '#1D4ED8',
+  'light-blue': '#38BDF8',
+  red:        '#DC2626',
+  maroon:     '#7F1D1D',
+  yellow:     '#FACC15',
+  green:      '#15803D',
+  purple:     '#7C3AED',
+  orange:     '#EA580C',
+};
+
+/** Text colour name → hex (plus "auto" sentinel). */
+export const KIT_TEXT_OPTIONS: Record<string, string | 'auto'> = {
+  auto:   'auto',
+  white:  '#FFFFFF',
+  black:  '#0F172A',
+  gold:   '#FACC15',
+  red:    '#DC2626',
+  blue:   '#1D4ED8',
+};
+
+/** WCAG relative luminance of a hex colour string (#RRGGBB). */
+export function wcagLuminance(hex: string): number {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const lin = (c: number) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** WCAG contrast ratio between two hex colours. */
+export function wcagContrast(hex1: string, hex2: string): number {
+  const l1 = wcagLuminance(hex1);
+  const l2 = wcagLuminance(hex2);
+  const lighter = Math.max(l1, l2);
+  const darker  = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 export interface LeaderboardEntry {

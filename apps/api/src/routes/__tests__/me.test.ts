@@ -227,3 +227,88 @@ describe('DELETE /api/me', () => {
     }
   });
 });
+
+// ── PATCH /api/me — kit customisation ────────────────────────────────────────
+
+describe('PATCH /api/me — kit customisation', () => {
+  afterAll(async () => {
+    await db.update(user)
+      .set({ kitPattern: null, kitPrimary: null, kitSecondary: null, kitText: null })
+      .where(eq(user.id, testUserId));
+  });
+
+  it('saves valid kit fields and returns them in the response', async () => {
+    mockSignedIn();
+    const res = await request(app)
+      .patch('/api/me')
+      .send({ kitPattern: 'stripes', kitPrimary: 'blue', kitSecondary: 'white', kitText: 'white' });
+    expect(res.status).toBe(200);
+    expect(res.body.kitPattern).toBe('stripes');
+    expect(res.body.kitPrimary).toBe('blue');
+    expect(res.body.kitSecondary).toBe('white');
+    expect(res.body.kitText).toBe('white');
+  });
+
+  it('returns saved kit fields in GET /api/me after save', async () => {
+    mockSignedIn();
+    const res = await request(app).get('/api/me');
+    expect(res.status).toBe(200);
+    expect(res.body.kitPattern).toBe('stripes');
+    expect(res.body.kitPrimary).toBe('blue');
+  });
+
+  it('returns null kit fields when no kit has been saved', async () => {
+    await db.update(user)
+      .set({ kitPattern: null, kitPrimary: null, kitSecondary: null, kitText: null })
+      .where(eq(user.id, testUserId));
+    mockSignedIn();
+    const res = await request(app).get('/api/me');
+    expect(res.status).toBe(200);
+    expect(res.body.kitPattern).toBeNull();
+    expect(res.body.kitPrimary).toBeNull();
+  });
+
+  it('rejects an invalid pattern with 400', async () => {
+    mockSignedIn();
+    const res = await request(app)
+      .patch('/api/me')
+      .send({ kitPattern: 'zigzag', kitPrimary: 'blue', kitSecondary: 'white', kitText: 'auto' });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects an invalid primary colour with 400', async () => {
+    mockSignedIn();
+    const res = await request(app)
+      .patch('/api/me')
+      .send({ kitPattern: 'plain', kitPrimary: 'magenta', kitSecondary: 'white', kitText: 'auto' });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a letter colour with insufficient contrast (gold on yellow)', async () => {
+    // gold (#FACC15) on yellow (#FACC15) → ratio 1:1, well below 3:1
+    mockSignedIn();
+    const res = await request(app)
+      .patch('/api/me')
+      .send({ kitPattern: 'plain', kitPrimary: 'yellow', kitSecondary: 'white', kitText: 'gold' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/contrast/);
+  });
+
+  it('allows "auto" text colour regardless of primary colour', async () => {
+    mockSignedIn();
+    const res = await request(app)
+      .patch('/api/me')
+      .send({ kitPattern: 'plain', kitPrimary: 'yellow', kitSecondary: 'white', kitText: 'auto' });
+    expect(res.status).toBe(200);
+  });
+
+  it('resets to random when all kit fields are null', async () => {
+    mockSignedIn();
+    const res = await request(app)
+      .patch('/api/me')
+      .send({ kitPattern: null, kitPrimary: null, kitSecondary: null, kitText: null });
+    expect(res.status).toBe(200);
+    expect(res.body.kitPattern).toBeNull();
+    expect(res.body.kitPrimary).toBeNull();
+  });
+});

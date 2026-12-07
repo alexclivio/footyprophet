@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { MeResponse } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import { KitAvatar } from './KitAvatar';
+import KitCustomizer from './KitCustomizer';
 import Layout from './Layout';
 import './Account.css';
 
@@ -96,7 +97,15 @@ export default function Account() {
                 <div className="acc-card__header">
                   <div className="acc-profile">
                     <div className="acc-profile__avatar">
-                      <KitAvatar userId={currentUser.id} username={currentUser.username ?? currentUser.email} size={56} />
+                      <KitAvatar
+                        userId={currentUser.id}
+                        username={currentUser.username ?? currentUser.email}
+                        size={56}
+                        kitPrimary={currentUser.kitPrimary}
+                        kitSecondary={currentUser.kitSecondary}
+                        kitPattern={currentUser.kitPattern}
+                        kitText={currentUser.kitText}
+                      />
                     </div>
                     <div className="acc-profile__info">
                       <span className="acc-profile__name">{displayName}</span>
@@ -142,6 +151,12 @@ export default function Account() {
                   {usernameSuccess && <p className="acc-success">Username updated.</p>}
                 </div>
               </section>
+
+              {/* Kit customiser */}
+              <KitCustomizer
+                currentUser={currentUser}
+                onSaved={updated => setCurrentUser(updated)}
+              />
 
               {/* Danger zone */}
               {currentUser.username && (

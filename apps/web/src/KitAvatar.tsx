@@ -1,22 +1,24 @@
 // Deterministic SVG football-shirt avatar — no images, no external service.
-// Pick: color pair from COLORS[hash(userId) % 8], pattern from PATTERNS[hash(userId+'p') % 4].
+// If kitPrimary/kitSecondary/kitPattern/kitText are provided they override the
+// auto-generated colours so the user's saved customisation is shown everywhere.
+import { KIT_PALETTE, KIT_TEXT_OPTIONS, wcagContrast } from '@footyprophet/shared';
 
 type Pattern = 'plain' | 'halves' | 'stripes' | 'sash';
 
 interface KitColors { main: string; accent: string }
 
-const COLORS: KitColors[] = [
-  { main: '#15803D', accent: '#FFFFFF' }, // green + white
-  { main: '#1D4ED8', accent: '#FDE68A' }, // navy + amber
-  { main: '#DC2626', accent: '#FFFFFF' }, // red + white
-  { main: '#1E1B4B', accent: '#A5F3FC' }, // indigo + cyan
-  { main: '#7C3AED', accent: '#FDE68A' }, // purple + amber
-  { main: '#92400E', accent: '#FEF9C3' }, // brown + cream
-  { main: '#0369A1', accent: '#BAE6FD' }, // sky blue + pale blue
-  { main: '#064E3B', accent: '#FCD34D' }, // dark green + gold
+const AUTO_COLORS: KitColors[] = [
+  { main: '#15803D', accent: '#FFFFFF' },
+  { main: '#1D4ED8', accent: '#FDE68A' },
+  { main: '#DC2626', accent: '#FFFFFF' },
+  { main: '#1E1B4B', accent: '#A5F3FC' },
+  { main: '#7C3AED', accent: '#FDE68A' },
+  { main: '#92400E', accent: '#FEF9C3' },
+  { main: '#0369A1', accent: '#BAE6FD' },
+  { main: '#064E3B', accent: '#FCD34D' },
 ];
 
-const PATTERNS: Pattern[] = ['plain', 'halves', 'stripes', 'sash'];
+const AUTO_PATTERNS: Pattern[] = ['plain', 'halves', 'stripes', 'sash'];
 
 function h32(s: string): number {
   let h = 5381;
@@ -24,17 +26,27 @@ function h32(s: string): number {
   return h;
 }
 
-function getKit(userId: string): { colors: KitColors; pattern: Pattern } {
+function getAutoKit(userId: string): { colors: KitColors; pattern: Pattern } {
   return {
-    colors: COLORS[h32(userId) % COLORS.length],
-    pattern: PATTERNS[h32(userId + 'p') % PATTERNS.length],
+    colors:  AUTO_COLORS[h32(userId)   % AUTO_COLORS.length],
+    pattern: AUTO_PATTERNS[h32(userId + 'p') % AUTO_PATTERNS.length],
   };
 }
 
-interface KitAvatarProps {
+/** Pick white or black for best contrast against a background. */
+export function autoTextColor(bgHex: string): string {
+  return wcagContrast('#FFFFFF', bgHex) >= wcagContrast('#0F172A', bgHex) ? '#FFFFFF' : '#0F172A';
+}
+
+export interface KitAvatarProps {
   userId: string;
   username: string;
   size?: number;
+  /** Override kit fields from the user's saved customisation. */
+  kitPrimary?:   string | null;
+  kitSecondary?: string | null;
+  kitPattern?:   string | null;
+  kitText?:      string | null;
 }
 
 // Shirt geometry (40 × 40 viewBox)
@@ -43,12 +55,33 @@ const L_SLV  = 'M8 18 L15 13 L11 6 L3 13 Z';
 const R_SLV  = 'M32 18 L25 13 L29 6 L37 13 Z';
 const COLLAR = 'M15 13 L20 20 L25 13 L23 12 L20 17 L17 12 Z';
 
-export function KitAvatar({ userId, username, size = 36 }: KitAvatarProps) {
-  const { colors, pattern } = getKit(userId);
+export function KitAvatar({
+  userId, username, size = 36,
+  kitPrimary, kitSecondary, kitPattern, kitText,
+}: KitAvatarProps) {
+  const auto = getAutoKit(userId);
+
+  const mainHex   = (kitPrimary   ? KIT_PALETTE[kitPrimary]   : null) ?? auto.colors.main;
+  const accentHex = (kitSecondary ? KIT_PALETTE[kitSecondary] : null) ?? auto.colors.accent;
+  const pattern   = (kitPattern as Pattern | null) ?? auto.pattern;
+
+  // Resolve letter colour
+  let letterFill: string;
+  if (!kitText || kitText === 'auto') {
+    letterFill = autoTextColor(mainHex);
+  } else {
+    letterFill = (KIT_TEXT_OPTIONS[kitText] as string | 'auto');
+    if (letterFill === 'auto') letterFill = autoTextColor(mainHex);
+  }
+
+  // On patterned shirts draw a thin dark outline so the letter reads on both colours
+  const hasPattern = pattern !== 'plain';
+  const strokeColor   = 'rgba(0,0,0,0.30)';
+  const strokeWidth   = hasPattern ? '3' : '2.5';
+
   const initial = (username || '?').charAt(0).toUpperCase();
-  // Safe ID: same userId always produces same clip ID; duplicates are fine (same shape).
-  const uid = userId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
-  const clipId = `kc-${uid}`;
+  const uid     = userId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
+  const clipId  = `kc-${uid}`;
 
   return (
     <svg
@@ -61,42 +94,41 @@ export function KitAvatar({ userId, username, size = 36 }: KitAvatarProps) {
     >
       <defs>
         <clipPath id={clipId}>
-          {/* Clip covers body + both sleeves as one filled region */}
           <path d={`${BODY} ${L_SLV} ${R_SLV}`} />
         </clipPath>
       </defs>
 
-      {/* Base: entire shirt in main color */}
-      <path d={BODY}  fill={colors.main} />
-      <path d={L_SLV} fill={colors.main} />
-      <path d={R_SLV} fill={colors.main} />
+      {/* Base: entire shirt in primary colour */}
+      <path d={BODY}  fill={mainHex} />
+      <path d={L_SLV} fill={mainHex} />
+      <path d={R_SLV} fill={mainHex} />
 
       {/* Accent pattern layer, clipped to shirt outline */}
       {pattern === 'halves' && (
-        <rect x="20" y="0" width="20" height="40" fill={colors.accent} clipPath={`url(#${clipId})`} />
+        <rect x="20" y="0" width="20" height="40" fill={accentHex} clipPath={`url(#${clipId})`} />
       )}
       {pattern === 'stripes' && (
         <g clipPath={`url(#${clipId})`}>
-          <rect x="10" y="0" width="10" height="40" fill={colors.accent} />
-          <rect x="30" y="0" width="10" height="40" fill={colors.accent} />
+          <rect x="10" y="0" width="10" height="40" fill={accentHex} />
+          <rect x="30" y="0" width="10" height="40" fill={accentHex} />
         </g>
       )}
       {pattern === 'sash' && (
-        <polygon points="22,0 36,0 18,40 4,40" fill={colors.accent} clipPath={`url(#${clipId})`} />
+        <polygon points="22,0 36,0 18,40 4,40" fill={accentHex} clipPath={`url(#${clipId})`} />
       )}
 
-      {/* Collar: narrow V in accent color */}
-      <path d={COLLAR} fill={colors.accent} />
+      {/* Collar in accent colour */}
+      <path d={COLLAR} fill={accentHex} />
 
-      {/* Initial — white with dark stroke so it reads on any pattern */}
+      {/* Initial */}
       <text
         x="20"
         y="29"
         textAnchor="middle"
         dominantBaseline="middle"
-        fill="#fff"
-        stroke="rgba(0,0,0,0.28)"
-        strokeWidth="2.5"
+        fill={letterFill}
+        stroke={strokeColor}
+        strokeWidth={strokeWidth}
         strokeLinejoin="round"
         style={{ fontSize: '14px', fontWeight: 800, fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif', paintOrder: 'stroke fill' } as React.CSSProperties}
       >

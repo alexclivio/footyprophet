@@ -31,6 +31,10 @@ export const user = pgTable('user', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   username: text('username').unique(),
   usernameChangedAt: timestamp('username_changed_at', { withTimezone: true }),
+  kitPattern: text('kit_pattern'),
+  kitPrimary: text('kit_primary'),
+  kitSecondary: text('kit_secondary'),
+  kitText: text('kit_text'),
 });
 
 export const session = pgTable('session', {
