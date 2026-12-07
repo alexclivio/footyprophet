@@ -90,7 +90,7 @@ export function KitAvatar({
       viewBox="0 0 40 40"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      style={{ display: 'block', flex: 'none' }}
+      style={{ display: 'block', flex: 'none', borderRadius: '50%', background: 'var(--chip)' } as React.CSSProperties}
     >
       <defs>
         <clipPath id={clipId}>
@@ -121,6 +121,11 @@ export function KitAvatar({
 
       {/* Collar in accent colour */}
       <path d={COLLAR} fill={accentHex} />
+
+      {/* Shirt outline — delineates the shirt against matching-colour backgrounds */}
+      <path d={BODY}  fill="none" stroke="var(--kit-outline)" strokeWidth="1" />
+      <path d={L_SLV} fill="none" stroke="var(--kit-outline)" strokeWidth="1" />
+      <path d={R_SLV} fill="none" stroke="var(--kit-outline)" strokeWidth="1" />
 
       {/* Initial */}
       <text

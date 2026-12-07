@@ -10,6 +10,7 @@
   --text3:        #374151;
   --chip:         #E8EBEF;
   --accent-text:  #15803D;
+  --kit-outline:  rgba(15, 23, 42, 0.45);
 }
 
 html[data-theme="dark"] {
@@ -21,6 +22,7 @@ html[data-theme="dark"] {
   --text3:      #D1D5DB;
   --chip:       #1F2937;
   --accent-text: #4ADE80;
+  --kit-outline: rgba(241, 245, 249, 0.45);
 }
 
 /* ════════════════════════════════════════
