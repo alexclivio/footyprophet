@@ -19,6 +19,7 @@
   --good-border:   #BBF7D0;
   --avatar-bg:     #DCFCE7;
   --accent-text:   #15803D;
+  --me-row-bg:     #DCFCE7;
 }
 html[data-theme="dark"] {
   --bg:            #0B1120;
@@ -38,6 +39,7 @@ html[data-theme="dark"] {
   --good-border:   #14532D;
   --avatar-bg:     #14532D;
   --accent-text:   #4ADE80;
+  --me-row-bg:     #052E1A;
 }
 
 /* ── Reset ── */
@@ -376,7 +378,7 @@ body {
 
 .lb-card__header {
   padding: 14px 16px;
-  display: flex;
+  display: none; /* hidden on mobile; shown on desktop */
   justify-content: space-between;
   align-items: center;
   border-bottom: 1px solid var(--border);
@@ -426,7 +428,8 @@ body {
 }
 
 .lb-table__row--own {
-  background: var(--good-bg);
+  background: var(--me-row-bg);
+  border-left: 3px solid var(--accent-text);
   border-top: 1px solid var(--good-border);
   border-bottom: none;
 }
@@ -493,7 +496,8 @@ body {
   align-items: center;
   padding: 0 16px;
   height: 56px;
-  background: var(--good-bg);
+  background: var(--me-row-bg);
+  border-left: 3px solid var(--accent-text);
   border-top: 1px solid var(--good-border);
 }
 
@@ -558,6 +562,9 @@ body {
 
   /* Mobile panel: hidden */
   .lb-panel--mobile { display: none; }
+
+  /* Card header: hidden on mobile, shown on desktop */
+  .lb-card__header { display: flex; }
 
   /* Main */
   .lb-main { padding: 32px; }

@@ -136,7 +136,7 @@ function LeaderboardTable({
       <div role="table" aria-label={tab === 'round' ? 'Round standings' : 'Season standings'} className="lb-table">
         {/* Header */}
         <div role="row" className="lb-table__header">
-          <span role="columnheader" className="lb-col--rank">Rank</span>
+          <span role="columnheader" className="lb-col--rank">#</span>
           <span role="columnheader" className="lb-col--player">Player</span>
           <span role="columnheader" className="lb-col--results">Results</span>
           <span role="columnheader" className="lb-col--exact">Exact</span>
@@ -330,13 +330,14 @@ export default function Leaderboard() {
   const bankerMatch = data?.meta.bankerMatch;
   const bestRound = data?.meta.bestRound;
 
+  const p = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
   const metaText = tab === 'round'
     ? (playedMatches !== undefined && totalMatches !== undefined
         ? `${playedMatches} of ${totalMatches} played`
         : '')
     : (completedRounds !== undefined && completedRounds > 0 && totalPlayers > 0
-        ? `After ${completedRounds} round${completedRounds === 1 ? '' : 's'} · ${totalPlayers} players`
-        : totalPlayers > 0 ? `${totalPlayers} players` : '');
+        ? `After ${p(completedRounds, 'round')} · ${p(totalPlayers, 'player')}`
+        : totalPlayers > 0 ? p(totalPlayers, 'player') : '');
 
   const displaySeason = data?.meta.season ?? season;
   const seasonLabel = displaySeason ? `${displaySeason}/${String(displaySeason + 1).slice(2)}` : '—';
@@ -463,9 +464,9 @@ export default function Leaderboard() {
                   {tab === 'round' && playedMatches !== undefined && totalMatches !== undefined
                     ? `${playedMatches} of ${totalMatches} played · updates as matches finish`
                     : tab === 'season' && completedRounds !== undefined && completedRounds > 0 && totalPlayers > 0
-                      ? `After ${completedRounds} round${completedRounds === 1 ? '' : 's'} · ${totalPlayers} players`
+                      ? `After ${p(completedRounds, 'round')} · ${p(totalPlayers, 'player')}`
                       : tab === 'season' && totalPlayers > 0
-                        ? `${totalPlayers} players`
+                        ? p(totalPlayers, 'player')
                         : ''}
                 </span>
               </div>
@@ -518,7 +519,7 @@ export default function Leaderboard() {
                   const behind = firstPts - myPts;
                   let desc = ownRow.rank === 1 ? "You're 1st." : `${behind} point${behind === 1 ? '' : 's'} behind 1st.`;
                   if (bestRound) {
-                    desc += ` Best round: Round ${bestRound.round}, ${bestRound.points} points.`;
+                    desc += ` Best round: Round ${bestRound.round}, ${p(bestRound.points, 'point')}.`;
                   }
                   return <p className="lb-aside__desc">{desc}</p>;
                 })()}
