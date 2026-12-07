@@ -164,15 +164,18 @@ function LeaderboardTable({
           <div className="lb-empty">No predictions scored yet</div>
         )}
 
-        {/* Pinned own row (desktop: inside table; hidden when already in rows) */}
+        {/* ⋯ separator + pinned own row when user is outside the visible list */}
         {ownRow && !isOwnInRows && (
-          <div role="row" aria-label="Your position" className="lb-table__row lb-table__row--own lb-table__row--pinned-desktop">
-            <span role="cell" className="lb-col--rank lb-rank">{ownRow.rank}</span>
-            <span role="cell" className="lb-col--player lb-player">You · @{ownRow.username}</span>
-            <span role="cell" className="lb-col--results lb-muted">{ownRow.outcomeCount}</span>
-            <span role="cell" className="lb-col--exact lb-muted">{ownRow.exactCount}</span>
-            <span role="cell" className="lb-col--pts lb-pts">{ownRow.points}</span>
-          </div>
+          <>
+            <div role="presentation" className="lb-ellipsis-row" aria-hidden="true">⋯</div>
+            <div role="row" aria-label="Your position" className="lb-table__row lb-table__row--own lb-table__row--pinned-desktop">
+              <span role="cell" className="lb-col--rank lb-rank">{ownRow.rank}</span>
+              <span role="cell" className="lb-col--player lb-player">You · @{ownRow.username}</span>
+              <span role="cell" className="lb-col--results lb-muted">{ownRow.outcomeCount}</span>
+              <span role="cell" className="lb-col--exact lb-muted">{ownRow.exactCount}</span>
+              <span role="cell" className="lb-col--pts lb-pts">{ownRow.points}</span>
+            </div>
+          </>
         )}
       </div>
       <p className="lb-tiebreak-note">Ties: most exact scores, then most correct results.</p>
@@ -319,6 +322,7 @@ export default function Leaderboard() {
 
   const rows = data?.rows ?? [];
   const ownRow = data?.ownRow ?? null;
+  const isOwnInRows = ownRow !== null && rows.some(r => r.isOwnRow);
   const totalPlayers = data?.meta.totalPlayers ?? 0;
   const playedMatches = data?.meta.playedMatches;
   const totalMatches  = data?.meta.totalMatches;
@@ -539,8 +543,8 @@ export default function Leaderboard() {
         </div>
       </main>
 
-      {/* ── Mobile pinned own row (outside table, before bottom nav) ── */}
-      {isSignedIn && ownRow && (
+      {/* ── Mobile pinned own row: only when user is outside the visible list ── */}
+      {isSignedIn && ownRow && !isOwnInRows && (
         <div role="row" aria-label="Your position" className="lb-own-row-mobile">
           <span className="lb-col--rank lb-rank">{ownRow.rank}</span>
           <span className="lb-col--player lb-player">You · @{ownRow.username}</span>

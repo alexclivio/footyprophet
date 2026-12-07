@@ -349,7 +349,10 @@ body {
    ════════════════════════════════════════ */
 .lb-main {
   flex: 1;
-  padding: 0 0 16px;
+  /* Mobile: leave room for the fixed nav (64px) + own row (56px) + gap (16px) + safe area.
+     The own row is only shown when user is outside top 25; using the larger value always
+     is acceptable (a little extra whitespace when user is in the list). */
+  padding: 0 0 calc(56px + 64px + 16px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Desktop controls row (hidden on mobile) */
@@ -449,6 +452,16 @@ body {
 /* Pinned desktop row: hidden on mobile (mobile uses lb-own-row-mobile) */
 .lb-table__row--pinned-desktop { display: none; }
 
+/* ⋯ separator before the pinned own row */
+.lb-ellipsis-row {
+  padding: 6px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 2px;
+  border-top: 1px dashed var(--border);
+}
+
 .lb-tiebreak-note {
   padding: 10px 16px;
   font-size: 12px;
@@ -493,12 +506,17 @@ body {
    MOBILE BOTTOM NAV
    ════════════════════════════════════════ */
 .lb-bottom-nav {
-  flex: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
   height: 64px;
   background: var(--surface);
   border-top: 1px solid var(--border);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 100;
 }
 
 .lb-bottom-nav__link {

@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest';
+import { beforeAll, afterAll, afterEach, describe, it, expect, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 
 vi.mock('better-auth/node', () => ({
@@ -16,7 +16,7 @@ vi.mock('../../auth/index', () => ({
 }));
 
 import request from 'supertest';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { app } from '../../app';
 import { db } from '../../db/index';
 import { matches, predictions, user } from '../../db/schema';
@@ -171,5 +171,155 @@ describe('GET /api/leaderboard/season — L5 unscored predictions', () => {
     await db.delete(predictions).where(
       and(eq(predictions.userId, testUserId), eq(predictions.matchId, pastMatchId)),
     );
+  });
+});
+
+// ── Top-25 cutoff + boundary tie tests ───────────────────────────────────────
+
+describe('GET /api/leaderboard — top-25 cutoff', () => {
+  // 25 extra users to manipulate rank positions
+  const extraIds = Array.from({ length: 25 }, (_, i) => `lb-top25-${i}-${randomUUID().slice(0, 8)}`);
+
+  beforeAll(async () => {
+    if (!pastMatchId || pastSeason === null || pastRound === null) return;
+    await db.insert(user).values(
+      extraIds.map((id, i) => ({
+        id,
+        name: `Top25 Extra ${i}`,
+        email: `${id}@test.com`,
+        emailVerified: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })),
+    );
+  });
+
+  afterAll(async () => {
+    await db.delete(user).where(inArray(user.id, extraIds));
+  });
+
+  afterEach(async () => {
+    if (!pastMatchId) return;
+    await db.delete(predictions).where(
+      and(
+        eq(predictions.matchId, pastMatchId),
+        inArray(predictions.userId, [testUserId, ...extraIds]),
+      ),
+    );
+  });
+
+  it('user ranked in the top 25 appears in rows with isOwnRow true', async () => {
+    if (!pastMatchId || pastSeason === null || pastRound === null) {
+      console.warn('skip: no past match'); return;
+    }
+    // testUser has highest points → rank 1, definitely in top 25
+    await db.insert(predictions).values({
+      userId: testUserId,
+      matchId: pastMatchId,
+      season: pastSeason,
+      round: pastRound,
+      homeGoals: 1,
+      awayGoals: 0,
+      points: 100,
+    });
+
+    mockSignedIn();
+    const res = await request(app)
+      .get(`/api/leaderboard/round?season=${pastSeason}&round=${pastRound}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.ownRow).not.toBeNull();
+    const inRows = (res.body.rows as Array<{ isOwnRow: boolean }>).some(r => r.isOwnRow);
+    expect(inRows).toBe(true);
+  });
+
+  it('user outside the top 25 is absent from rows but present in ownRow', async () => {
+    if (!pastMatchId || pastSeason === null || pastRound === null) {
+      console.warn('skip: no past match'); return;
+    }
+    // 25 extra users each with higher points (25, 24, …, 1) → ranks 1-25
+    await db.insert(predictions).values(
+      extraIds.map((id, i) => ({
+        userId: id,
+        matchId: pastMatchId!,
+        season: pastSeason!,
+        round: pastRound!,
+        homeGoals: 0,
+        awayGoals: 0,
+        points: 25 - i,
+      })),
+    );
+    // testUser has 0 points → rank 26
+    await db.insert(predictions).values({
+      userId: testUserId,
+      matchId: pastMatchId,
+      season: pastSeason,
+      round: pastRound,
+      homeGoals: 1,
+      awayGoals: 0,
+      points: 0,
+    });
+
+    mockSignedIn();
+    const res = await request(app)
+      .get(`/api/leaderboard/round?season=${pastSeason}&round=${pastRound}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.ownRow).not.toBeNull();
+    expect(res.body.ownRow.rank).toBe(26);
+    const inRows = (res.body.rows as Array<{ isOwnRow: boolean }>).some(r => r.isOwnRow);
+    expect(inRows).toBe(false);
+    // rows must contain exactly 25 entries (no tie at the boundary)
+    expect(res.body.rows).toHaveLength(25);
+  });
+
+  it('all users tied at the 25th boundary are included in rows', async () => {
+    if (!pastMatchId || pastSeason === null || pastRound === null) {
+      console.warn('skip: no past match'); return;
+    }
+    // extra-0..23 → ranks 1-24 (unique points 24, 23, …, 1)
+    await db.insert(predictions).values(
+      extraIds.slice(0, 24).map((id, i) => ({
+        userId: id,
+        matchId: pastMatchId!,
+        season: pastSeason!,
+        round: pastRound!,
+        homeGoals: 0,
+        awayGoals: 0,
+        points: 24 - i,
+      })),
+    );
+    // extra-24 and testUser both tied at rank 25 (0 points each)
+    await db.insert(predictions).values([
+      {
+        userId: extraIds[24],
+        matchId: pastMatchId,
+        season: pastSeason,
+        round: pastRound,
+        homeGoals: 0,
+        awayGoals: 0,
+        points: 0,
+      },
+      {
+        userId: testUserId,
+        matchId: pastMatchId,
+        season: pastSeason,
+        round: pastRound,
+        homeGoals: 1,
+        awayGoals: 0,
+        points: 0,
+      },
+    ]);
+
+    mockSignedIn();
+    const res = await request(app)
+      .get(`/api/leaderboard/round?season=${pastSeason}&round=${pastRound}`);
+
+    expect(res.status).toBe(200);
+    // All 26 entries should be included (25 cutoff extended to include both rank-25 users)
+    expect(res.body.rows).toHaveLength(26);
+    const inRows = (res.body.rows as Array<{ isOwnRow: boolean }>).some(r => r.isOwnRow);
+    expect(inRows).toBe(true);
+    expect(res.body.ownRow.rank).toBe(25);
   });
 });

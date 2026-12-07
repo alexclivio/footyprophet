@@ -82,9 +82,12 @@ async function buildLeaderboard(
     isOwnRow: r.userId === userId,
   }));
 
-  // Top 50 rows shown; own row always included (may be in top 50 already)
-  const TOP_N = 50;
-  const rows = allEntries.slice(0, TOP_N);
+  // Top 25 rows shown, extended to include everyone tied at the 25th position.
+  // e.g. if positions 24–26 all share rank 25, all three are included.
+  const TOP_N = 25;
+  const topSlice = allEntries.slice(0, TOP_N);
+  const boundaryRank = topSlice.length > 0 ? topSlice[topSlice.length - 1].rank : 0;
+  const rows = boundaryRank > 0 ? allEntries.filter(e => e.rank <= boundaryRank) : [];
   const ownEntry = userId ? allEntries.find(e => e.isOwnRow) ?? null : null;
 
   return { rows, ownRow: ownEntry, totalPlayers };
