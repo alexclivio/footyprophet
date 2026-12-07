@@ -307,7 +307,7 @@ export default function Leaderboard() {
 
   const isSignedIn = currentUser !== null && currentUser !== undefined;
   const avatarInitial = isSignedIn
-    ? (currentUser.username ?? currentUser.email).charAt(0).toUpperCase()
+    ? (currentUser.username ?? currentUser.name ?? currentUser.email).charAt(0).toUpperCase()
     : '';
 
   async function handleSignIn() {
@@ -368,23 +368,14 @@ export default function Leaderboard() {
             </button>
 
             {isSignedIn && (
-              <>
-                <span className="lb-username-display">
-                  {currentUser.image
-                    ? <img src={currentUser.image} alt="" className="lb-avatar-sm lb-avatar-sm--photo" aria-hidden="true" />
-                    : <span className="lb-avatar-sm">{avatarInitial}</span>}
-                  @{currentUser.username ?? currentUser.email.split('@')[0]}
-                </span>
-                <div className="lb-avatar-wrap" ref={avatarRef}>
+              <div className="lb-avatar-wrap" ref={avatarRef}>
                   <button
                     className="lb-avatar"
                     onClick={() => setAvatarOpen(o => !o)}
                     aria-label="Account menu"
                     aria-expanded={avatarOpen}
                   >
-                    {currentUser.image
-                      ? <img src={currentUser.image} alt="" className="lb-avatar__photo" />
-                      : avatarInitial}
+                    {avatarInitial}
                   </button>
                   {avatarOpen && (
                     <div className="lb-avatar-menu">
@@ -393,8 +384,7 @@ export default function Leaderboard() {
                       <button className="lb-avatar-menu__item" onClick={handleSignOut}>Sign out</button>
                     </div>
                   )}
-                </div>
-              </>
+              </div>
             )}
 
             {currentUser === null && (

@@ -44,8 +44,8 @@ export type RoundMatchesResponse = MatchDto[];
 export interface MeResponse {
   id: string;
   email: string;
+  name: string;            // Google display name; used as avatar-initial fallback
   username: string | null; // null until the user picks one after first login
-  image: string | null;    // Google profile picture URL, or null
   usernameChangedAt: string | null; // ISO string; null = never changed / first pick not done
 }
 

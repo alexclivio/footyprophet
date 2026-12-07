@@ -27,15 +27,15 @@ const deleteMeSchema = z.object({
 function toMeResponse(row: {
   id: string;
   email: string;
+  name: string;
   username: string | null;
-  image: string | null;
   usernameChangedAt: Date | null;
 }): MeResponse {
   return {
     id: row.id,
     email: row.email,
+    name: row.name,
     username: row.username,
-    image: row.image,
     usernameChangedAt: row.usernameChangedAt?.toISOString() ?? null,
   };
 }
@@ -51,8 +51,8 @@ router.get('/me', async (req: Request, res: Response) => {
     .select({
       id: user.id,
       email: user.email,
+      name: user.name,
       username: user.username,
-      image: user.image,
       usernameChangedAt: user.usernameChangedAt,
     })
     .from(user)
@@ -118,8 +118,8 @@ router.patch('/me', async (req: Request, res: Response) => {
     .returning({
       id: user.id,
       email: user.email,
+      name: user.name,
       username: user.username,
-      image: user.image,
       usernameChangedAt: user.usernameChangedAt,
     });
 

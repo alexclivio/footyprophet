@@ -12,6 +12,8 @@ export const auth = betterAuth({
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      // Never store the Google profile photo — avatars use initials only
+      mapProfileToUser: (_profile) => ({ image: undefined }),
     },
   },
   secret: process.env.BETTER_AUTH_SECRET!,

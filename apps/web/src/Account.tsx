@@ -134,7 +134,7 @@ export default function Account() {
   if (currentUser === undefined || currentUser === null) return null;
 
   const avatarInitial = currentUser
-    ? (currentUser.username ?? currentUser.email).charAt(0).toUpperCase()
+    ? (currentUser.username ?? currentUser.name ?? currentUser.email).charAt(0).toUpperCase()
     : '';
 
   const nextUsernameChangeDate = currentUser?.usernameChangedAt
@@ -179,9 +179,7 @@ export default function Account() {
                   aria-label="Account menu"
                   aria-expanded={avatarOpen}
                 >
-                  {currentUser.image
-                    ? <img src={currentUser.image} alt="" className="acc-avatar__photo" />
-                    : avatarInitial}
+                  {avatarInitial}
                 </button>
                 {avatarOpen && (
                   <div className="acc-avatar-menu">
@@ -206,9 +204,7 @@ export default function Account() {
             <div className="acc-card__header">
               <div className="acc-profile">
                 <div className="acc-profile__avatar">
-                  {currentUser.image
-                    ? <img src={currentUser.image} alt="" className="acc-profile__photo" />
-                    : <span>{avatarInitial}</span>}
+                  {avatarInitial}
                 </div>
                 <div className="acc-profile__info">
                   <span className="acc-profile__name">{displayName}</span>

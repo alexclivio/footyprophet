@@ -72,7 +72,7 @@ describe('GET /api/me', () => {
     expect(res.status).toBe(401);
   });
 
-  it('returns user with image and usernameChangedAt fields', async () => {
+  it('returns user with name and usernameChangedAt fields', async () => {
     mockSignedIn();
     const res = await request(app).get('/api/me');
     expect(res.status).toBe(200);
@@ -80,7 +80,7 @@ describe('GET /api/me', () => {
       id: testUserId,
       username: testUsername,
     });
-    expect('image' in res.body).toBe(true);
+    expect('name' in res.body).toBe(true);
     expect('usernameChangedAt' in res.body).toBe(true);
   });
 });

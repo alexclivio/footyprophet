@@ -645,7 +645,7 @@ export default function App() {
 
   const isSignedIn = currentUser !== null && currentUser !== undefined;
   const avatarInitial = isSignedIn
-    ? (currentUser.username ?? currentUser.email).charAt(0).toUpperCase()
+    ? (currentUser.username ?? currentUser.name ?? currentUser.email).charAt(0).toUpperCase()
     : '';
 
   const predictedCount = roundMatches.filter(m => m.prediction !== null).length;
@@ -710,15 +710,6 @@ export default function App() {
               {darkMode ? <IconSun /> : <IconMoon />}
             </button>
 
-            {isSignedIn && (
-              <div className="desktop-user">
-                {currentUser.image
-                  ? <img src={currentUser.image} alt="" className="avatar avatar--photo" aria-hidden="true" />
-                  : <span className="avatar" aria-hidden="true">{avatarInitial}</span>}
-                @{currentUser.username ?? currentUser.email.split('@')[0]}
-              </div>
-            )}
-
             {currentUser === null && (
               <button className="sign-in-btn" onClick={handleSignIn}>Sign in</button>
             )}
@@ -731,9 +722,7 @@ export default function App() {
                   aria-label="Account menu"
                   aria-expanded={avatarOpen}
                 >
-                  {currentUser.image
-                    ? <img src={currentUser.image} alt="" className="avatar__photo" />
-                    : avatarInitial}
+                  {avatarInitial}
                 </button>
                 {avatarOpen && (
                   <div className="avatar-menu">
