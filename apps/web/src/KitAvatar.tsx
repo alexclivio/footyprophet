@@ -108,11 +108,11 @@ export function KitAvatar({
         <rect x="20" y="0" width="20" height="40" fill={accentHex} clipPath={`url(#${clipId})`} />
       )}
       {pattern === 'stripes' && (
-        // Shirt body spans x=6–34 (28 px). Four equal 7 px stripes:
-        // primary x=6–13, secondary x=13–20, primary x=20–27, secondary x=27–34.
+        // Body spans x=6–34 (28 px). Five equal 5.6 px stripes: P/S/P/S/P.
+        // Base fill is primary; draw two secondary stripes over it.
         <g clipPath={`url(#${clipId})`}>
-          <rect x="13" y="0" width="7" height="40" fill={accentHex} />
-          <rect x="27" y="0" width="7" height="40" fill={accentHex} />
+          <rect x="11.6" y="0" width="5.6" height="40" fill={accentHex} />
+          <rect x="22.8" y="0" width="5.6" height="40" fill={accentHex} />
         </g>
       )}
       {pattern === 'sash' && (
