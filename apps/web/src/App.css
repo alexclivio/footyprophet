@@ -311,29 +311,36 @@ body {
 
 .username-banner__label { font-size: 13px; color: var(--muted); }
 
-.username-input {
-  height: 36px;
+/* ── Shared text input (signup picker, account username, delete confirm) ── */
+.fp-input {
+  height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 14px;
-  background: var(--surface);
+  border-radius: 10px;
+  background: var(--bg);
   color: var(--text);
+  font-size: 15px;
   font-family: inherit;
   flex: 1;
   min-width: 140px;
 }
 
-.username-input:focus { outline: none; border-color: var(--accent-text); }
+.fp-input:focus {
+  outline: none;
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-text) 18%, transparent);
+}
+
+.fp-input:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .username-btn {
-  height: 36px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #15803D;
   color: #FFF;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 

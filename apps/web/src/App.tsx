@@ -755,7 +755,7 @@ export default function App() {
           <span className="username-banner__label">Choose a username to start predicting:</span>
           <form style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }} onSubmit={handleChooseUsername}>
             <input
-              className="username-input"
+              className="fp-input"
               type="text"
               placeholder="e.g. alex123"
               value={usernameInput}

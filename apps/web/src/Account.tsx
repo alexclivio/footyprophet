@@ -225,7 +225,7 @@ export default function Account() {
 
               <form className="acc-username-form" onSubmit={handleSaveUsername}>
                 <input
-                  className="acc-input"
+                  className="fp-input"
                   type="text"
                   value={usernameInput}
                   onChange={e => { setUsernameInput(e.target.value); setUsernameError(null); setUsernameSuccess(false); }}
@@ -289,11 +289,10 @@ export default function Account() {
               Type <strong>@{currentUser.username}</strong> to confirm:
             </p>
             <input
-              className="acc-input"
+              className="fp-input"
               type="text"
               value={confirmInput}
               onChange={e => { setConfirmInput(e.target.value); setDeleteError(null); }}
-              placeholder={currentUser.username}
               autoComplete="off"
               autoFocus
             />
