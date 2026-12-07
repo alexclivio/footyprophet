@@ -7,6 +7,7 @@ import type {
 } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import { authClient } from './auth-client';
+import { KitAvatar } from './KitAvatar';
 import './Leaderboard.css';
 
 type Tab = 'round' | 'season';
@@ -152,7 +153,8 @@ function LeaderboardTable({
           >
             <span role="cell" className="lb-col--rank lb-rank">{r.rank}</span>
             <span role="cell" className="lb-col--player lb-player">
-              {r.isOwnRow ? `You · @${r.username}` : `@${r.username}`}
+              <KitAvatar userId={r.userId} username={r.username} size={24} />
+              <span>{r.isOwnRow ? `You · @${r.username}` : `@${r.username}`}</span>
             </span>
             <span role="cell" className="lb-col--results lb-muted">{r.outcomeCount}</span>
             <span role="cell" className="lb-col--exact lb-muted">{r.exactCount}</span>
@@ -170,7 +172,10 @@ function LeaderboardTable({
             <div role="presentation" className="lb-ellipsis-row" aria-hidden="true">⋯</div>
             <div role="row" aria-label="Your position" className="lb-table__row lb-table__row--own lb-table__row--pinned-desktop">
               <span role="cell" className="lb-col--rank lb-rank">{ownRow.rank}</span>
-              <span role="cell" className="lb-col--player lb-player">You · @{ownRow.username}</span>
+              <span role="cell" className="lb-col--player lb-player">
+                <KitAvatar userId={ownRow.userId} username={ownRow.username} size={24} />
+                <span>You · @{ownRow.username}</span>
+              </span>
               <span role="cell" className="lb-col--results lb-muted">{ownRow.outcomeCount}</span>
               <span role="cell" className="lb-col--exact lb-muted">{ownRow.exactCount}</span>
               <span role="cell" className="lb-col--pts lb-pts">{ownRow.points}</span>
@@ -306,9 +311,6 @@ export default function Leaderboard() {
   // ── Derived display ──────────────────────────────────────────────────────────
 
   const isSignedIn = currentUser !== null && currentUser !== undefined;
-  const avatarInitial = isSignedIn
-    ? (currentUser.username ?? currentUser.name ?? currentUser.email).charAt(0).toUpperCase()
-    : '';
 
   async function handleSignIn() {
     await authClient.signIn.social({ provider: 'google', callbackURL: '/' });
@@ -375,7 +377,7 @@ export default function Leaderboard() {
                     aria-label="Account menu"
                     aria-expanded={avatarOpen}
                   >
-                    {avatarInitial}
+                    <KitAvatar userId={currentUser.id} username={currentUser.username ?? currentUser.email} size={36} />
                   </button>
                   {avatarOpen && (
                     <div className="lb-avatar-menu">
@@ -544,7 +546,10 @@ export default function Leaderboard() {
       {isSignedIn && ownRow && !isOwnInRows && (
         <div role="row" aria-label="Your position" className="lb-own-row-mobile">
           <span className="lb-col--rank lb-rank">{ownRow.rank}</span>
-          <span className="lb-col--player lb-player">You · @{ownRow.username}</span>
+          <span className="lb-col--player lb-player">
+            <KitAvatar userId={ownRow.userId} username={ownRow.username} size={24} />
+            <span>You · @{ownRow.username}</span>
+          </span>
           <span className="lb-col--exact lb-muted">{ownRow.exactCount}</span>
           <span className="lb-col--pts lb-pts">{ownRow.points}</span>
         </div>

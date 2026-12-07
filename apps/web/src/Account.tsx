@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MeResponse } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import { authClient } from './auth-client';
+import { KitAvatar } from './KitAvatar';
 import './Account.css';
 
 // ── SVG icons ────────────────────────────────────────────────────────────────
@@ -133,10 +134,6 @@ export default function Account() {
 
   if (currentUser === undefined || currentUser === null) return null;
 
-  const avatarInitial = currentUser
-    ? (currentUser.username ?? currentUser.name ?? currentUser.email).charAt(0).toUpperCase()
-    : '';
-
   const nextUsernameChangeDate = currentUser?.usernameChangedAt
     ? new Date(new Date(currentUser.usernameChangedAt).getTime() + 30 * 24 * 60 * 60 * 1000)
     : null;
@@ -179,7 +176,7 @@ export default function Account() {
                   aria-label="Account menu"
                   aria-expanded={avatarOpen}
                 >
-                  {avatarInitial}
+                  <KitAvatar userId={currentUser.id} username={currentUser.username ?? currentUser.email} size={36} />
                 </button>
                 {avatarOpen && (
                   <div className="acc-avatar-menu">
@@ -204,7 +201,7 @@ export default function Account() {
             <div className="acc-card__header">
               <div className="acc-profile">
                 <div className="acc-profile__avatar">
-                  {avatarInitial}
+                  <KitAvatar userId={currentUser.id} username={currentUser.username ?? currentUser.email} size={56} />
                 </div>
                 <div className="acc-profile__info">
                   <span className="acc-profile__name">{displayName}</span>

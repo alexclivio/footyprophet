@@ -75,6 +75,7 @@ async function buildLeaderboard(
 
   const allEntries: LeaderboardEntry[] = aggregated.map((r, i) => ({
     rank: ranks[i],
+    userId: r.userId,
     username: r.username ?? r.userId,
     points: Number(r.points),
     exactCount: Number(r.exactCount),

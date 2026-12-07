@@ -163,16 +163,13 @@ body {
 .avatar {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
-  background: var(--avatar-bg);
-  color: var(--good);
-  font-size: 13px;
-  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   border: none;
   padding: 0;
+  background: none;
+  cursor: pointer;
   flex: none;
 }
 

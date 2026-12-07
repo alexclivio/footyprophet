@@ -51,6 +51,7 @@ export interface MeResponse {
 
 export interface LeaderboardEntry {
   rank: number;
+  userId: string;
   username: string;
   points: number;
   exactCount: number;

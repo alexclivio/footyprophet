@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MatchDto, MeResponse, OpenRoundResponse, PredictionDto, RoundMatchesResponse } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import { authClient } from './auth-client';
+import { KitAvatar } from './KitAvatar';
 import './App.css';
 
 const MAX_ROUND = 38;
@@ -644,9 +645,6 @@ export default function App() {
     : 'future';
 
   const isSignedIn = currentUser !== null && currentUser !== undefined;
-  const avatarInitial = isSignedIn
-    ? (currentUser.username ?? currentUser.name ?? currentUser.email).charAt(0).toUpperCase()
-    : '';
 
   const predictedCount = roundMatches.filter(m => m.prediction !== null).length;
   const roundPoints = roundMatches.reduce((sum, m) => sum + (m.prediction?.points ?? 0), 0);
@@ -722,7 +720,7 @@ export default function App() {
                   aria-label="Account menu"
                   aria-expanded={avatarOpen}
                 >
-                  {avatarInitial}
+                  <KitAvatar userId={currentUser.id} username={currentUser.username ?? currentUser.email} size={32} />
                 </button>
                 {avatarOpen && (
                   <div className="avatar-menu">

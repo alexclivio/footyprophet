@@ -144,20 +144,15 @@ body {
 .acc-avatar {
   width: 36px;
   height: 36px;
-  border-radius: 50%;
-  background: var(--avatar-bg);
-  color: var(--good);
-  font-size: 14px;
-  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   border: none;
+  padding: 0;
+  background: none;
   cursor: pointer;
-  overflow: hidden;
+  flex: none;
 }
-
-.acc-avatar__photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 
 .acc-avatar-menu {
   position: absolute;
@@ -262,19 +257,11 @@ body {
 .acc-profile__avatar {
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  background: var(--avatar-bg);
-  color: var(--good);
-  font-size: 22px;
-  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  overflow: hidden;
 }
-
-.acc-profile__photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 
 .acc-profile__info {
   display: flex;
