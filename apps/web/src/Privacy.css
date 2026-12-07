@@ -1,0 +1,65 @@
+.pv-main {
+  flex: 1;
+  padding: 32px 20px;
+}
+
+.pv-article {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.pv-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.pv-updated {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: -16px; /* tighten gap between title and date */
+}
+
+.pv-intro {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.pv-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pv-h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pv-section p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.pv-link {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .pv-main {
+    padding: 48px 32px;
+  }
+
+  .pv-title {
+    font-size: 28px;
+  }
+}
