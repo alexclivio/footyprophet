@@ -119,7 +119,7 @@ function LeaderboardTable({
           >
             <span role="cell" className="lb-col--rank lb-rank">{r.rank}</span>
             <span role="cell" className="lb-col--player lb-player">
-              <KitAvatar userId={r.userId} username={r.username} size={24} />
+              <KitAvatar userId={r.userId} username={r.username} size={24} kitPattern={r.kitPattern} kitPrimary={r.kitPrimary} kitSecondary={r.kitSecondary} kitText={r.kitText} />
               <span>{r.isOwnRow ? `You · @${r.username}` : `@${r.username}`}</span>
             </span>
             <span role="cell" className="lb-col--results lb-muted">{r.outcomeCount}</span>
@@ -139,7 +139,7 @@ function LeaderboardTable({
             <div role="row" aria-label="Your position" className="lb-table__row lb-table__row--own lb-table__row--pinned-desktop">
               <span role="cell" className="lb-col--rank lb-rank">{ownRow.rank}</span>
               <span role="cell" className="lb-col--player lb-player">
-                <KitAvatar userId={ownRow.userId} username={ownRow.username} size={24} />
+                <KitAvatar userId={ownRow.userId} username={ownRow.username} size={24} kitPattern={ownRow.kitPattern} kitPrimary={ownRow.kitPrimary} kitSecondary={ownRow.kitSecondary} kitText={ownRow.kitText} />
                 <span>You · @{ownRow.username}</span>
               </span>
               <span role="cell" className="lb-col--results lb-muted">{ownRow.outcomeCount}</span>
@@ -424,7 +424,7 @@ export default function Leaderboard() {
         <div role="row" aria-label="Your position" className="lb-own-row-mobile">
           <span className="lb-col--rank lb-rank">{ownRow.rank}</span>
           <span className="lb-col--player lb-player">
-            <KitAvatar userId={ownRow.userId} username={ownRow.username} size={24} />
+            <KitAvatar userId={ownRow.userId} username={ownRow.username} size={24} kitPattern={ownRow.kitPattern} kitPrimary={ownRow.kitPrimary} kitSecondary={ownRow.kitSecondary} kitText={ownRow.kitText} />
             <span>You · @{ownRow.username}</span>
           </span>
           <span className="lb-col--exact lb-muted">{ownRow.exactCount}</span>

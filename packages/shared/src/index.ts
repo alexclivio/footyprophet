@@ -108,6 +108,10 @@ export interface LeaderboardEntry {
   exactCount: number;
   outcomeCount: number;
   isOwnRow: boolean;
+  kitPattern: string | null;
+  kitPrimary: string | null;
+  kitSecondary: string | null;
+  kitText: string | null;
 }
 
 export interface LeaderboardMeta {

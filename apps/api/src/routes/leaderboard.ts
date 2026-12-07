@@ -50,6 +50,10 @@ async function buildLeaderboard(
     .select({
       userId: predictions.userId,
       username: user.username,
+      kitPattern:   user.kitPattern,
+      kitPrimary:   user.kitPrimary,
+      kitSecondary: user.kitSecondary,
+      kitText:      user.kitText,
       points:       sql<number>`COALESCE(SUM(${predictions.points}), 0)`,
       exactCount:   sql<number>`COUNT(CASE WHEN ${predictions.result} = 'exact' THEN 1 END)`,
       outcomeCount: sql<number>`COUNT(CASE WHEN ${predictions.result} = 'outcome' THEN 1 END)`,
@@ -57,7 +61,7 @@ async function buildLeaderboard(
     .from(predictions)
     .innerJoin(user, eq(predictions.userId, user.id))
     .where(whereClause)
-    .groupBy(predictions.userId, user.username)
+    .groupBy(predictions.userId, user.username, user.kitPattern, user.kitPrimary, user.kitSecondary, user.kitText)
     .orderBy(
       desc(sql`COALESCE(SUM(${predictions.points}), 0)`),
       desc(sql`COUNT(CASE WHEN ${predictions.result} = 'exact' THEN 1 END)`),
@@ -81,6 +85,10 @@ async function buildLeaderboard(
     exactCount: Number(r.exactCount),
     outcomeCount: Number(r.outcomeCount),
     isOwnRow: r.userId === userId,
+    kitPattern:   r.kitPattern,
+    kitPrimary:   r.kitPrimary,
+    kitSecondary: r.kitSecondary,
+    kitText:      r.kitText,
   }));
 
   // Top 25 rows shown, extended to include everyone tied at the 25th position.

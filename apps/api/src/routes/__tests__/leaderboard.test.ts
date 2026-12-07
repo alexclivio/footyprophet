@@ -323,3 +323,57 @@ describe('GET /api/leaderboard — top-25 cutoff', () => {
     expect(res.body.ownRow.rank).toBe(25);
   });
 });
+
+describe('GET /api/leaderboard — kit fields returned', () => {
+  it('includes saved kit fields in both round and season leaderboard rows', async () => {
+    if (!pastMatchId || pastSeason === null || pastRound === null) {
+      console.warn('skip: no past match'); return;
+    }
+
+    // Set kit customisation on the test user
+    await db.update(user)
+      .set({ kitPrimary: 'black', kitSecondary: 'red', kitPattern: 'stripes', kitText: 'white' })
+      .where(eq(user.id, testUserId));
+
+    await db.insert(predictions).values({
+      userId: testUserId,
+      matchId: pastMatchId,
+      season: pastSeason,
+      round: pastRound,
+      homeGoals: 1,
+      awayGoals: 0,
+      isBanker: false,
+      points: null,
+      result: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    mockSignedIn();
+
+    const roundRes = await request(app)
+      .get(`/api/leaderboard/round?season=${pastSeason}&round=${pastRound}`);
+    expect(roundRes.status).toBe(200);
+    expect(roundRes.body.ownRow.kitPrimary).toBe('black');
+    expect(roundRes.body.ownRow.kitSecondary).toBe('red');
+    expect(roundRes.body.ownRow.kitPattern).toBe('stripes');
+    expect(roundRes.body.ownRow.kitText).toBe('white');
+    const roundRow = (roundRes.body.rows as Array<{ isOwnRow: boolean; kitPrimary: string }>)
+      .find(r => r.isOwnRow);
+    expect(roundRow?.kitPrimary).toBe('black');
+
+    const seasonRes = await request(app)
+      .get(`/api/leaderboard/season?season=${pastSeason}`);
+    expect(seasonRes.status).toBe(200);
+    expect(seasonRes.body.ownRow.kitPrimary).toBe('black');
+    expect(seasonRes.body.ownRow.kitPattern).toBe('stripes');
+
+    // Clean up
+    await db.delete(predictions).where(
+      and(eq(predictions.userId, testUserId), eq(predictions.matchId, pastMatchId)),
+    );
+    await db.update(user)
+      .set({ kitPrimary: null, kitSecondary: null, kitPattern: null, kitText: null })
+      .where(eq(user.id, testUserId));
+  });
+});
