@@ -89,7 +89,7 @@ export default function Layout({ activePage, currentUser, children }: LayoutProp
   const isSignedIn = currentUser !== null && currentUser !== undefined;
 
   return (
-    <>
+    <div className="fp-shell">
       <header className="fp-header">
         <div className="fp-header__inner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
@@ -163,7 +163,14 @@ export default function Layout({ activePage, currentUser, children }: LayoutProp
         </div>
       </header>
 
-      {children}
+      <div className="fp-shell__content">{children}</div>
+
+      <footer className="fp-footer">
+        <div className="fp-footer__inner">
+          <span>Fixtures and results from football-data.org</span>
+          <a href="/privacy" className="fp-footer__link">Privacy</a>
+        </div>
+      </footer>
 
       <nav className="bottom-nav" aria-label="Main">
         <a
@@ -181,6 +188,6 @@ export default function Layout({ activePage, currentUser, children }: LayoutProp
           Leaderboard
         </a>
       </nav>
-    </>
+    </div>
   );
 }

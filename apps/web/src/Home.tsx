@@ -279,7 +279,10 @@ export default function Home() {
 
       {/* ── Footer ── */}
       <footer className="hp-footer">
-        <p>Fixtures and results from football-data.org</p>
+        <div className="hp-footer__inner">
+          <span>Fixtures and results from football-data.org</span>
+          <a href="/privacy" className="hp-footer__link">Privacy</a>
+        </div>
       </footer>
     </>
   );

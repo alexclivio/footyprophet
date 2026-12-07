@@ -24,6 +24,59 @@ html[data-theme="dark"] {
 }
 
 /* ════════════════════════════════════════
+   APP SHELL (sticky-footer layout)
+   ════════════════════════════════════════ */
+.fp-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.fp-shell__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ════════════════════════════════════════
+   SHARED FOOTER
+   ════════════════════════════════════════ */
+.fp-footer {
+  border-top: 1px solid var(--border);
+  /* bottom padding clears the fixed bottom nav on mobile */
+  padding: 0 0 calc(64px + 16px);
+}
+
+.fp-footer__inner {
+  padding: 14px 20px 0;
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.fp-footer__link {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .fp-footer {
+    padding-bottom: 24px; /* no bottom nav on desktop */
+  }
+
+  .fp-footer__inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 32px 0;
+    font-size: 13px;
+  }
+}
+
+/* ════════════════════════════════════════
    HEADER
    ════════════════════════════════════════ */
 .fp-header {
