@@ -14,6 +14,7 @@
   --seg:          #EEF0F3;
   --good-bg:      #ECFDF3;
   --good:         #166534;
+  --good-border:  #BBF7D0;
   --avatar-bg:    #DCFCE7;
   --banker-bg:      #FFF7ED;
   --banker:         #9A3412;
@@ -36,6 +37,7 @@ html[data-theme="dark"] {
   --seg:            #1F2937;
   --good-bg:        #052E1A;
   --good:           #86EFAC;
+  --good-border:    #14532D;
   --avatar-bg:      #14532D;
   --banker-bg:      #2A1606;
   --banker:         #FDBA74;
@@ -103,6 +105,36 @@ body {
 
 .round-bar__title { font-size: 17px; font-weight: 700; }
 .round-bar__sub   { font-size: 12px; font-weight: 600; color: var(--good); }
+
+/* ════════════════════════════════════════
+   OPEN-ROUND BANNER
+   ════════════════════════════════════════ */
+.round-banner {
+  background: var(--good-bg);
+  border-bottom: 1px solid var(--good-border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--good);
+  flex-wrap: wrap;
+}
+
+.round-banner__link {
+  background: none;
+  border: 1.5px solid var(--good-border);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--good);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.round-banner__link:hover { background: var(--good-border); }
 
 /* ════════════════════════════════════════
    USERNAME BANNER

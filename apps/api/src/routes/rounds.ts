@@ -86,7 +86,21 @@ router.get('/rounds/open', async (_req: Request, res: Response) => {
     : true; // before the season: round 1 is entirely upcoming
 
   const round = hasUpcoming ? currentRound : Math.min(currentRound + 1, maxRound);
-  const result: OpenRoundResponse = { season, round };
+
+  // Find the first kickoff of the open round for the client's grace-period logic
+  const openRow = roundKickoffs.find(r => r.round === round);
+
+  const result: OpenRoundResponse = {
+    season,
+    round,
+    currentRound,
+    currentRoundLastKickoffAt: currentRow?.latest
+      ? new Date(currentRow.latest).toISOString()
+      : null,
+    openRoundFirstKickoffAt: openRow?.earliest
+      ? new Date(openRow.earliest).toISOString()
+      : null,
+  };
   res.json(result);
 });
 

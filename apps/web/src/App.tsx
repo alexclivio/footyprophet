@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MatchDto, MeResponse, OpenRoundResponse, PredictionDto, RoundMatchesResponse } from '@footyprophet/shared';
-import { parseKickoff } from '@footyprophet/shared';
+import { computeDisplayRound, parseKickoff } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import './App.css';
@@ -480,6 +480,8 @@ export default function App() {
   const [roundMatches, setRoundMatches] = useState<RoundMatchesResponse>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showBanner, setShowBanner] = useState(false);
+  const [bannerNextRound, setBannerNextRound] = useState<number | null>(null);
 
   useEffect(() => {
     apiFetch<MeResponse>('/api/me')
@@ -507,11 +509,15 @@ export default function App() {
 
   useEffect(() => {
     apiFetch<OpenRoundResponse>('/api/rounds/open')
-      .then(({ season: s, round: open }) => {
-        setSeason(s);
-        setOpenRound(open);
+      .then(info => {
+        setSeason(info.season);
+        setOpenRound(info.round);
+        const { round: defaultRound, showBanner: sb, bannerNextRound: bnr } =
+          computeDisplayRound(info, new Date());
+        setShowBanner(sb);
+        setBannerNextRound(bnr ?? null);
         const urlRound = getUrlRound();
-        const round = urlRound ?? open;
+        const round = urlRound ?? defaultRound;
         if (!urlRound) window.history.replaceState(null, '', `/round/${round}`);
         setDisplayRound(round);
       })
@@ -620,6 +626,20 @@ export default function App() {
           </div>
           {nextBtn('round-bar__btn')}
         </nav>
+      )}
+
+      {/* ── Open-round banner (shown while displaying a fully-kicked-off round) ── */}
+      {showBanner && bannerNextRound !== null && (
+        <div className="round-banner">
+          <span>Round {bannerNextRound} is open for predictions</span>
+          <button
+            className="round-banner__link"
+            onClick={() => navigate(bannerNextRound!)}
+            aria-label={`Go to Round ${bannerNextRound} predictions`}
+          >
+            Go to Round {bannerNextRound} →
+          </button>
+        </div>
       )}
 
       {/* ── Username picker banner ── */}

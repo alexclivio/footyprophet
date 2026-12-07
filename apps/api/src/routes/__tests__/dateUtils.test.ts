@@ -2,7 +2,8 @@
 // This is the critical timezone for catching the midnight-UTC off-by-one bug:
 // new Date("2026-12-05T00:00:00Z") in Pacific time = Dec 4, not Dec 5.
 import { describe, it, expect } from 'vitest';
-import { dateRange, parseKickoff } from '@footyprophet/shared';
+import type { OpenRoundResponse } from '@footyprophet/shared';
+import { computeDisplayRound, dateRange, parseKickoff } from '@footyprophet/shared';
 
 describe('parseKickoff', () => {
   it('converts midnight UTC to local midnight so the calendar date matches UTC', () => {
@@ -62,5 +63,82 @@ describe('dateRange — TZ=America/Los_Angeles', () => {
 
   it('returns empty string for no matches', () => {
     expect(dateRange([])).toBe('');
+  });
+});
+
+// ── computeDisplayRound (TZ=America/Los_Angeles) ──────────────────────────────
+//
+// Scenario: round 14's last match kicks off Monday Dec 7 at 11:45 AM Pacific
+//   = 2026-12-07T19:45:00Z
+// End of Monday in Pacific (PST = UTC-8): midnight Tue Dec 8 = 2026-12-08T08:00:00Z
+// Round 15 first match: Tuesday Dec 8 at 9:00 AM Pacific = 2026-12-08T17:00:00Z
+//
+// Monday 6 PM Pacific = 2026-12-08T02:00:00Z  → still Mon, within grace period
+// Tuesday 8 AM Pacific = 2026-12-08T16:00:00Z → past end of Monday → switch to round 15
+
+describe('computeDisplayRound — TZ=America/Los_Angeles', () => {
+  const LAST_KICKOFF   = '2026-12-07T19:45:00.000Z'; // Mon Dec 7 11:45 AM Pacific
+  const NEXT_FIRST     = '2026-12-08T17:00:00.000Z'; // Tue Dec 8  9:00 AM Pacific
+
+  const baseInfo: OpenRoundResponse = {
+    season: 2026,
+    round: 15,          // server's open round
+    currentRound: 14,
+    currentRoundLastKickoffAt: LAST_KICKOFF,
+    openRoundFirstKickoffAt: NEXT_FIRST,
+  };
+
+  it('Monday 6 PM: still shows round 14 with banner', () => {
+    const now = new Date('2026-12-08T02:00:00.000Z'); // Mon 6 PM Pacific
+    const result = computeDisplayRound(baseInfo, now);
+    expect(result.round).toBe(14);
+    expect(result.showBanner).toBe(true);
+    expect(result.bannerNextRound).toBe(15);
+  });
+
+  it('Tuesday 8 AM: switches to round 15 (past end of Monday, before round 15 starts)', () => {
+    // Round 15 starts at 9 AM Tue, but we switch at end of Mon = Tue 00:00 local = Tue 08:00 UTC.
+    // 8 AM Tue Pacific = 16:00 UTC — past the cutoff.
+    const now = new Date('2026-12-08T16:00:00.000Z'); // Tue 8 AM Pacific
+    const result = computeDisplayRound(baseInfo, now);
+    expect(result.round).toBe(15);
+    expect(result.showBanner).toBe(false);
+  });
+
+  it('midweek: round 15 starts Tue 9 AM — still switch at end of Monday, not at kickoff', () => {
+    // nextRoundStart (Tue 9 AM = 17:00 UTC) > endOfDay (Tue 00:00 = 08:00 UTC)
+    // so the exception does not fire; switchAt = endOfDay
+    const now = new Date('2026-12-08T16:00:00.000Z'); // Tue 8 AM Pacific
+    const result = computeDisplayRound(baseInfo, now);
+    expect(result.round).toBe(15); // switched at end of Monday, before round 15 starts
+  });
+
+  it('exception: round 15 starts Monday evening — switches at that kickoff, not end of day', () => {
+    // Round 15 first match: Mon Dec 7 6:30 PM Pacific = 2026-12-08T02:30:00Z
+    // endOfDay = Tue 00:00 local = 2026-12-08T08:00:00Z
+    // nextRoundStart (02:30) < endOfDay (08:00) → switchAt = Mon 6:30 PM
+    const info = { ...baseInfo, openRoundFirstKickoffAt: '2026-12-08T02:30:00.000Z' };
+
+    // Mon 6:00 PM Pacific = 2026-12-08T02:00:00Z — before switch
+    expect(computeDisplayRound(info, new Date('2026-12-08T02:00:00.000Z')).round).toBe(14);
+
+    // Mon 7:00 PM Pacific = 2026-12-08T03:00:00Z — after switch
+    const after = computeDisplayRound(info, new Date('2026-12-08T03:00:00.000Z'));
+    expect(after.round).toBe(15);
+    expect(after.showBanner).toBe(false);
+  });
+
+  it('normal: open round equals current round → no banner', () => {
+    const info = { ...baseInfo, round: 14, currentRound: 14 };
+    const result = computeDisplayRound(info, new Date());
+    expect(result.round).toBe(14);
+    expect(result.showBanner).toBe(false);
+  });
+
+  it('no last kickoff (before season) → shows open round, no banner', () => {
+    const info = { ...baseInfo, round: 1, currentRound: 1, currentRoundLastKickoffAt: null };
+    const result = computeDisplayRound(info, new Date());
+    expect(result.round).toBe(1);
+    expect(result.showBanner).toBe(false);
   });
 });

@@ -93,10 +93,23 @@ earn points when results come in, and compete on leaderboards. The product name 
   with Alex if it matters.)
 - **Current round** = the highest round whose earliest kickoff has passed (round 1 if none).
   Compute it; never store it. It must react to rescheduled fixtures.
-- **Open round** = the round users can submit predictions for. Take the current round; if it
-  still has any match with kickoff in the future, use it; otherwise use the next round (capped
-  at the last round of the season). Before the season starts, round 1 is always open.
-  Exposed as `GET /api/rounds/open`. The matches page defaults to the open round.
+- **Open round** = the round the **server** accepts predictions for (unchanged rule). Take the
+  current round; if it still has any match with kickoff in the future, use it; otherwise use
+  the next round (capped at the last round of the season). Before the season starts, round 1
+  is always open.
+  Exposed as `GET /api/rounds/open`. Response also carries `currentRound`,
+  `currentRoundLastKickoffAt`, and `openRoundFirstKickoffAt` for client display logic.
+- **Fixtures page default round (client-side, `computeDisplayRound()` in `@footyprophet/shared`):**
+  Computed in the viewer's local time zone from the kickoff timestamps the API returns.
+  - If the open round equals the current round (current still has future matches): default to
+    the open round (normal case).
+  - If the current round is fully kicked off: default to the **current** round until the end
+    of the viewer's local calendar day of its last kickoff, **or** until the open round's first
+    match kicks off — whichever is sooner. During this window a banner is shown:
+    "Round N is open for predictions →" linking to the next round.
+  - After that window: default to the open round.
+  - **The server's acceptance rule is unchanged**: predictions for the open round are accepted
+    during the entire grace-period window, even though the page displays the previous round.
 - **Round states** (relative to the open round):
   - *Past*: rounds before the open round. Show final scores. Reserve layout space for
     per-match prediction + points display (added in step 7).

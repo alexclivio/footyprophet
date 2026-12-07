@@ -8,8 +8,19 @@ export interface CurrentRoundResponse {
   round: number;
 }
 
-// Same shape, different semantic: the round users can still submit predictions for
-export type OpenRoundResponse = CurrentRoundResponse;
+// Round users can still submit predictions for.
+// Also carries kickoff anchors the client needs to compute the display default.
+export interface OpenRoundResponse {
+  season: number;
+  /** Server's open round: the round predictions are accepted for (unchanged rule). */
+  round: number;
+  /** Current round: highest round whose earliest kickoff has passed. */
+  currentRound: number;
+  /** ISO timestamp of the last kickoff in the current round (null before season starts). */
+  currentRoundLastKickoffAt: string | null;
+  /** ISO timestamp of the first kickoff in the open round (null if not yet scheduled). */
+  openRoundFirstKickoffAt: string | null;
+}
 
 export interface TeamDto {
   id: number;
@@ -171,4 +182,51 @@ export function dateRange(kickoffs: string[]): string {
     return `${mo(first)} ${da(first)}–${da(last)}`;
   }
   return `${mo(first)} ${da(first)} – ${mo(last)} ${da(last)}`;
+}
+
+export interface DisplayRoundResult {
+  round: number;
+  showBanner: boolean;
+  bannerNextRound?: number;
+}
+
+/**
+ * Compute the fixtures-page display default round from the viewer's local time.
+ *
+ * Rule: once the current round's last match kicks off, keep showing that round
+ * until the end of the viewer's local calendar day *or* the open round's first
+ * kickoff, whichever comes first. While in that window, showBanner = true so
+ * the UI can prompt users toward the open round's predictions.
+ *
+ * The server's open-round rule (which round accepts predictions) is unchanged.
+ * This function only determines what the fixtures page *displays* by default.
+ */
+export function computeDisplayRound(info: OpenRoundResponse, now: Date): DisplayRoundResult {
+  const { round: openRound, currentRound, currentRoundLastKickoffAt, openRoundFirstKickoffAt } = info;
+
+  // Normal case: current round still has at least one future match.
+  if (openRound === currentRound || !currentRoundLastKickoffAt) {
+    return { round: openRound, showBanner: false };
+  }
+
+  // Current round is fully kicked off. Grace-period window:
+  // stay on the current round until end of its last-kickoff's local calendar day,
+  // or until the open round's first match kicks off — whichever is sooner.
+  const lastKickoff = parseKickoff(currentRoundLastKickoffAt);
+  const endOfDay = new Date(
+    lastKickoff.getFullYear(),
+    lastKickoff.getMonth(),
+    lastKickoff.getDate() + 1, // local midnight starting the next day
+  );
+
+  const nextRoundStart = openRoundFirstKickoffAt ? parseKickoff(openRoundFirstKickoffAt) : null;
+  const switchAt =
+    nextRoundStart && nextRoundStart.getTime() < endOfDay.getTime()
+      ? nextRoundStart
+      : endOfDay;
+
+  if (now.getTime() < switchAt.getTime()) {
+    return { round: currentRound, showBanner: true, bannerNextRound: openRound };
+  }
+  return { round: openRound, showBanner: false };
 }

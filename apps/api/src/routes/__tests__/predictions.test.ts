@@ -380,3 +380,25 @@ describe('PUT /api/rounds/:season/:round/banker', () => {
     expect(pred?.isBanker).toBe(true);
   });
 });
+
+// ── Grace-period display: server accepts open-round predictions ───────────────
+//
+// The fixtures page may visually default to the current round (e.g. round 14)
+// for the rest of the local calendar day after its last match kicks off.
+// The SERVER's open round is already the next round (15), so predictions for
+// it must be accepted regardless of what the client displays.
+
+describe('grace-period: server accepts open-round predictions when display defaults to previous round', () => {
+  it('accepts a prediction for a future open-round match (the "round 15" in a grace-period scenario)', async () => {
+    if (!openRoundMatchId) {
+      console.log('skip: no future match found in open round');
+      return;
+    }
+    mockSignedIn();
+    const res = await request(app)
+      .put(`/api/matches/${openRoundMatchId}/prediction`)
+      .send({ homeGoals: 3, awayGoals: 1 });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ homeGoals: 3, awayGoals: 1 });
+  });
+});
