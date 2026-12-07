@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MatchDto, MeResponse, OpenRoundResponse, PredictionDto, RoundMatchesResponse } from '@footyprophet/shared';
-import { computeDisplayRound, parseKickoff } from '@footyprophet/shared';
+import { RESERVED_USERNAMES, computeDisplayRound, parseKickoff, validateUsernameFormat } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import './App.css';
@@ -489,8 +489,20 @@ export default function App() {
       .catch(() => setCurrentUser(null));
   }, []);
 
+  function getClientUsernameError(value: string): string | null {
+    if (!value) return null;
+    const result = validateUsernameFormat(value);
+    if (!result.ok) return result.error;
+    if ((RESERVED_USERNAMES as readonly string[]).includes(result.normalized)) {
+      return "That username isn't allowed. Please choose another.";
+    }
+    return null;
+  }
+
   async function handleChooseUsername(e: React.FormEvent) {
     e.preventDefault();
+    const clientErr = getClientUsernameError(usernameInput);
+    if (clientErr) { setUsernameError(clientErr); return; }
     setUsernameError(null);
     setUsernameSubmitting(true);
     try {
@@ -652,12 +664,14 @@ export default function App() {
               type="text"
               placeholder="e.g. alex123"
               value={usernameInput}
-              onChange={e => setUsernameInput(e.target.value)}
-              minLength={3}
+              onChange={e => {
+                const v = e.target.value;
+                setUsernameInput(v);
+                setUsernameError(getClientUsernameError(v));
+              }}
               maxLength={20}
-              required
             />
-            <button className="username-btn" type="submit" disabled={usernameSubmitting}>
+            <button className="username-btn" type="submit" disabled={usernameSubmitting || !!getClientUsernameError(usernameInput)}>
               {usernameSubmitting ? 'Saving…' : 'Save'}
             </button>
           </form>

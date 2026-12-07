@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MeResponse } from '@footyprophet/shared';
+import { RESERVED_USERNAMES, validateUsernameFormat } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import { KitAvatar } from './KitAvatar';
 import KitCustomizer from './KitCustomizer';
@@ -28,9 +29,21 @@ export default function Account() {
     if (currentUser?.username) setUsernameInput(currentUser.username);
   }, [currentUser]);
 
+  function getClientUsernameError(value: string): string | null {
+    if (!value) return null;
+    const result = validateUsernameFormat(value);
+    if (!result.ok) return result.error;
+    if ((RESERVED_USERNAMES as readonly string[]).includes(result.normalized)) {
+      return "That username isn't allowed. Please choose another.";
+    }
+    return null;
+  }
+
   async function handleSaveUsername(e: React.FormEvent) {
     e.preventDefault();
     if (!currentUser) return;
+    const clientErr = getClientUsernameError(usernameInput);
+    if (clientErr) { setUsernameError(clientErr); return; }
     setUsernameError(null);
     setUsernameSuccess(false);
     setUsernameSaving(true);
@@ -129,23 +142,27 @@ export default function Account() {
                       className="fp-input"
                       type="text"
                       value={usernameInput}
-                      onChange={e => { setUsernameInput(e.target.value); setUsernameError(null); setUsernameSuccess(false); }}
+                      onChange={e => {
+                        const v = e.target.value;
+                        setUsernameInput(v);
+                        setUsernameSuccess(false);
+                        setUsernameError(getClientUsernameError(v));
+                      }}
                       placeholder="Username"
-                      minLength={3}
                       maxLength={20}
-                      pattern="[a-zA-Z0-9][a-zA-Z0-9_]*"
                       disabled={!canChangeUsername || usernameSaving}
                       aria-label="Username"
+                      aria-describedby="username-hint"
                     />
                     <button
                       type="submit"
                       className="acc-btn acc-btn--primary"
-                      disabled={!canChangeUsername || usernameSaving || usernameInput === currentUser.username}
+                      disabled={!canChangeUsername || usernameSaving || usernameInput === currentUser.username || !!getClientUsernameError(usernameInput)}
                     >
                       {usernameSaving ? 'Saving…' : 'Save'}
                     </button>
                   </form>
-                  <p className="acc-hint">3–20 characters. Letters, numbers and underscores. Must start with a letter or number.</p>
+                  <p id="username-hint" className="acc-hint">3–20 characters. Letters (a–z), numbers and underscores. Must start with a letter.</p>
 
                   {usernameError && <p className="acc-error">{usernameError}</p>}
                   {usernameSuccess && <p className="acc-success">Username updated.</p>}

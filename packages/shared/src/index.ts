@@ -142,6 +142,36 @@ export interface LeaderboardResponse {
   meta: LeaderboardMeta;
 }
 
+// ── Username rules ────────────────────────────────────────────────────────────
+
+/**
+ * Names that may never be chosen as usernames. Shared so the client can give
+ * instant feedback without a round-trip, and the server can enforce the same list.
+ * Stored lowercase; the server normalizes before checking.
+ */
+export const RESERVED_USERNAMES = [
+  'admin', 'administrator', 'support', 'help',
+  'moderator', 'mod', 'official', 'staff',
+  'system', 'root', 'kingofcalcio', 'king_of_calcio',
+  'footyprophet', 'null', 'undefined',
+] as const;
+
+/**
+ * Validate the format of a username and normalize it to lowercase.
+ * Rules: 3–20 characters, [a-z0-9_], must start with a letter.
+ * Returns the normalized username on success, or a user-visible error string.
+ */
+export function validateUsernameFormat(
+  raw: string,
+): { ok: true; normalized: string } | { ok: false; error: string } {
+  const s = raw.trim().toLowerCase();
+  if (s.length < 3)  return { ok: false, error: 'At least 3 characters required.' };
+  if (s.length > 20) return { ok: false, error: 'At most 20 characters allowed.' };
+  if (!/^[a-z]/.test(s)) return { ok: false, error: 'Must start with a letter (a–z).' };
+  if (!/^[a-z][a-z0-9_]*$/.test(s)) return { ok: false, error: 'Letters, numbers and underscores only.' };
+  return { ok: true, normalized: s };
+}
+
 // ── Date utilities ────────────────────────────────────────────────────────────
 
 /**

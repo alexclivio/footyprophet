@@ -1,11 +1,13 @@
-import { eq } from 'drizzle-orm';
+import { eq, ilike } from 'drizzle-orm';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { MeResponse } from '@footyprophet/shared';
 import {
-  KIT_PALETTE, KIT_PATTERNS, KIT_TEXT_OPTIONS, wcagContrast,
+  KIT_PALETTE, KIT_PATTERNS, KIT_TEXT_OPTIONS, RESERVED_USERNAMES,
+  validateUsernameFormat, wcagContrast,
 } from '@footyprophet/shared';
+import { isUsernameContentAllowed } from '../lib/usernameFilter';
 import { auth } from '../auth/index';
 import { db } from '../db/index';
 import { user } from '../db/schema';
@@ -15,14 +17,7 @@ const router = Router();
 // ── Validation schemas ────────────────────────────────────────────────────────
 
 const patchUsernameSchema = z.object({
-  username: z
-    .string()
-    .min(3, 'At least 3 characters')
-    .max(20, 'At most 20 characters')
-    .regex(
-      /^[a-zA-Z0-9][a-zA-Z0-9_]*$/,
-      'Letters, numbers, underscores only; must start with a letter or number',
-    ),
+  username: z.string(),
 });
 
 const allowedPatterns = KIT_PATTERNS as readonly string[];
@@ -125,11 +120,17 @@ router.patch('/me', async (req: Request, res: Response) => {
   // ── Username update ───────────────────────────────────────────────────────
   const parsed = patchUsernameSchema.safeParse(body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.flatten().fieldErrors });
+    res.status(400).json({ error: 'Invalid request.' });
     return;
   }
 
-  const username = parsed.data.username.toLowerCase();
+  // Format validation (length, charset, start-with-letter, normalize to lowercase)
+  const formatResult = validateUsernameFormat(parsed.data.username);
+  if (!formatResult.ok) {
+    res.status(400).json({ error: formatResult.error });
+    return;
+  }
+  const username = formatResult.normalized;
 
   const [currentRow] = await db
     .select({ usernameChangedAt: user.usernameChangedAt })
@@ -148,7 +149,21 @@ router.patch('/me', async (req: Request, res: Response) => {
     }
   }
 
-  const [taken] = await db.select({ id: user.id }).from(user).where(eq(user.username, username));
+  // Reserved names and profanity — use a single generic message so we never
+  // reveal which word matched.
+  const BLOCKED_MSG = "That username isn't allowed. Please choose another.";
+  if ((RESERVED_USERNAMES as readonly string[]).includes(username)) {
+    res.status(400).json({ error: BLOCKED_MSG });
+    return;
+  }
+  if (!isUsernameContentAllowed(username)) {
+    res.status(400).json({ error: BLOCKED_MSG });
+    return;
+  }
+
+  // Case-insensitive uniqueness (all stored usernames are already lowercase,
+  // but ilike guards against any legacy mixed-case rows).
+  const [taken] = await db.select({ id: user.id }).from(user).where(ilike(user.username, username));
   if (taken && taken.id !== userId) {
     res.status(409).json({ error: 'Username already taken' });
     return;
