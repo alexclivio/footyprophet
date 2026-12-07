@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MatchDto, MeResponse, OpenRoundResponse, PredictionDto, RoundMatchesResponse } from '@footyprophet/shared';
+import { parseKickoff } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import './App.css';
@@ -17,7 +18,7 @@ function getUrlRound(): number | null {
 }
 
 function formatKickoffForCard(isoString: string): string {
-  const d = new Date(isoString);
+  const d = parseKickoff(isoString);
   const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
   const monthDay = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
@@ -310,7 +311,7 @@ function FixtureCard({ match, isSignedIn }: { match: MatchDto; isSignedIn: boole
   const lblVis: React.CSSProperties['visibility'] = isFinished ? 'visible' : 'hidden';
 
   const whenText = (() => {
-    const d = new Date(match.kickoffAt);
+    const d = parseKickoff(match.kickoffAt);
     const wd = d.toLocaleDateString('en-US', { weekday: 'short' });
     const md = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const fullDate = `${wd}, ${md}`;

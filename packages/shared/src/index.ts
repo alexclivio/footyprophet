@@ -130,3 +130,45 @@ export interface LeaderboardResponse {
   ownRow: LeaderboardEntry | null; // null when signed out or user has no predictions
   meta: LeaderboardMeta;
 }
+
+// ── Date utilities ────────────────────────────────────────────────────────────
+
+/**
+ * Parse a kickoff ISO timestamp for display.
+ *
+ * football-data.org uses midnight UTC ("2026-12-05T00:00:00Z") as a placeholder
+ * when the actual kickoff time is not yet confirmed. Parsing that with new Date()
+ * gives Dec 4 in UTC-negative timezones (US Pacific, etc.), so the UI shows the
+ * wrong day. This function detects midnight-UTC strings and builds a local-midnight
+ * Date for the same calendar date instead, so the displayed day always matches the
+ * UTC calendar date.
+ *
+ * Non-midnight timestamps (real kickoffs) are returned unchanged.
+ */
+export function parseKickoff(iso: string): Date {
+  if (/T00:00:00(\.000)?Z$/.test(iso)) {
+    const [y, m, d] = iso.substring(0, 10).split('-').map(Number);
+    return new Date(y, m - 1, d); // local midnight for the named calendar date
+  }
+  return new Date(iso);
+}
+
+/**
+ * Format a date range from an array of ISO kickoff strings.
+ * Uses parseKickoff so midnight-UTC placeholders show the correct calendar date.
+ * Same month → "Dec 5–7". Across months → "Nov 30 – Dec 2".
+ */
+export function dateRange(kickoffs: string[]): string {
+  if (!kickoffs.length) return '';
+  const dates = kickoffs.map(parseKickoff);
+  dates.sort((a, b) => a.getTime() - b.getTime());
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const mo = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
+  const da = (d: Date) => d.getDate();
+  if (mo(first) === mo(last)) {
+    if (da(first) === da(last)) return `${mo(first)} ${da(first)}`;
+    return `${mo(first)} ${da(first)}–${da(last)}`;
+  }
+  return `${mo(first)} ${da(first)} – ${mo(last)} ${da(last)}`;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { MatchDto, MeResponse, OpenRoundResponse, RoundMatchesResponse } from '@footyprophet/shared';
+import { dateRange, parseKickoff } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import { authClient } from './auth-client';
 import './Home.css';
@@ -10,20 +11,8 @@ function teamCode(shortName: string): string {
   return shortName.slice(0, 3).toUpperCase();
 }
 
-function dateRange(matches: MatchDto[]): string {
-  if (!matches.length) return '';
-  const all = matches.map(m => new Date(m.kickoffAt));
-  all.sort((a, b) => a.getTime() - b.getTime());
-  const first = all[0];
-  const last = all[all.length - 1];
-  const mo = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
-  const da = (d: Date) => d.getDate();
-  if (mo(first) === mo(last)) return `${mo(first)} ${da(first)}–${da(last)}`;
-  return `${mo(first)} ${da(first)}–${mo(last)} ${da(last)}`;
-}
-
 function formatWhen(isoString: string): string {
-  const d = new Date(isoString);
+  const d = parseKickoff(isoString);
   const wd = d.toLocaleDateString('en-US', { weekday: 'short' });
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   return `${wd}\n${time}`;
@@ -162,7 +151,7 @@ export default function Home() {
   }
 
   const fixturesHref = openRound ? `/round/${openRound}` : '/round/1';
-  const range = dateRange(previewMatches);
+  const range = dateRange(previewMatches.map(m => m.kickoffAt));
 
   // Don't render home content until we've confirmed the user is signed out,
   // to avoid a flash before the signed-in redirect kicks in.

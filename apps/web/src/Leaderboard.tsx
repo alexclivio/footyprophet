@@ -5,6 +5,7 @@ import type {
   LeaderboardResponse,
   MeResponse,
 } from '@footyprophet/shared';
+import { parseKickoff } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import { KitAvatar } from './KitAvatar';
 import Layout from './Layout';
@@ -382,7 +383,7 @@ export default function Leaderboard() {
                     if (bankerMatch === null) {
                       desc += " You haven't picked your 2× points match yet.";
                     } else if (bankerMatch && !bankerMatch.isLocked) {
-                      const day = new Date(bankerMatch.kickoffAt).toLocaleDateString('en-US', { weekday: 'long' });
+                      const day = parseKickoff(bankerMatch.kickoffAt).toLocaleDateString('en-US', { weekday: 'long' });
                       desc += ` Your 2× points match, ${bankerMatch.homeTeam} v ${bankerMatch.awayTeam}, kicks off ${day}.`;
                     }
                   }
