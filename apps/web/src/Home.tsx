@@ -182,8 +182,8 @@ export default function Home() {
         <div className="hp-header__inner">
           <div className="hp-header__left">
             <a href="/" className="hp-logo">
-              <span className="hp-logo__badge">FP</span>
-              <span className="hp-logo__name">FootyProphet</span>
+              <img src="/logo.svg" alt="" width="28" height="28" className="fp-logo__img" />
+              <span className="hp-logo__name">King of Calcio</span>
             </a>
             <nav className="hp-nav" aria-label="Main">
               <a href={fixturesHref} className="hp-nav__link">Fixtures</a>

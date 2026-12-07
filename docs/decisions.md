@@ -42,7 +42,7 @@ Alternatives considered: SELECT then INSERT/UPDATE ("upsert by hand") — two ro
 
 The web app is on Vercel and the API is on Render. Without a rewrite, every `fetch('/api/...')` call would be cross-origin, requiring CORS headers and preventing `httpOnly` cookies from being sent (browsers block cross-origin cookies by default). Instead, `vercel.json` rewrites `/api/*` to the Render URL server-side, so the browser only ever talks to the Vercel domain — same-origin, cookies included automatically.
 
-Important details: Vercel builds from the **repo root** (Root Directory left blank in the dashboard). `vercel.json` must be at the repo root; a `vercel.json` inside `apps/web` is ignored. `BETTER_AUTH_URL` must be the public Vercel URL, not the Render URL — Better Auth uses it to construct OAuth callback URLs.
+Important details: Vercel builds from the **repo root** (Root Directory left blank in the dashboard). `vercel.json` must be at the repo root; a `vercel.json` inside `apps/web` is ignored. `BETTER_AUTH_URL` must be the canonical public URL (`https://www.kingofcalcio.com` in production), not the Render URL — Better Auth uses it to construct OAuth callback URLs.
 
 Alternatives considered: a single host for both (simpler but costs money), CORS + credentials on cross-origin fetches (messy cookie handling, doesn't work for `sameSite: lax` by default).
 

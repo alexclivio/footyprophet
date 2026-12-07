@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-# FootyProphet — project brief for Claude Code
+# King of Calcio — project brief for Claude Code
 
 Serie A football prediction game. Users predict the exact score of every match in a round,
-earn points when results come in, and compete on leaderboards. The product name is **FootyProphet**
-(domain not decided yet; repo folder kept as `pronostico` for now).
+earn points when results come in, and compete on leaderboards. The product name is **King of Calcio**
+(domain: `www.kingofcalcio.com`; repo folder kept as `pronostico`).
 
 ## Who you're working with
 
@@ -54,7 +54,7 @@ earn points when results come in, and compete on leaderboards. The product name 
   Variables: `PORT`, `DATABASE_URL`, `FOOTBALL_DATA_TOKEN`, `JOB_SECRET`, `BETTER_AUTH_SECRET`,
   `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
   `BETTER_AUTH_URL` differs by environment: `http://localhost:5173` locally,
-  `https://footyprophet.vercel.app` on Render.
+  `https://www.kingofcalcio.com` on Render.
 - `import "dotenv/config"` must be the first import in the API entry point.
 - Port: API on `Number(process.env.PORT) || 3001`. Vite dev proxy: `/api` → `http://localhost:3001`.
 - Web uses `fetch` (no axios). Wrap it in a small typed helper that checks `response.ok`.

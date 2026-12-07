@@ -95,7 +95,7 @@ export default function Layout({ activePage, currentUser, children }: LayoutProp
           <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
             <a href="/fixtures" className="fp-logo">
               <img src="/logo.svg" alt="" width="28" height="28" className="fp-logo__img" />
-              <span className="fp-logo__name">FootyProphet</span>
+              <span className="fp-logo__name">King of Calcio</span>
             </a>
             <nav className="header-nav" aria-label="Main">
               <a
@@ -138,6 +138,10 @@ export default function Layout({ activePage, currentUser, children }: LayoutProp
                     userId={currentUser.id}
                     username={currentUser.username ?? currentUser.email}
                     size={32}
+                    kitPrimary={currentUser.kitPrimary}
+                    kitSecondary={currentUser.kitSecondary}
+                    kitPattern={currentUser.kitPattern}
+                    kitText={currentUser.kitText}
                   />
                 </button>
                 {avatarOpen && (

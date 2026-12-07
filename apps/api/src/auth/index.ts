@@ -3,6 +3,12 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { db } from '../db/index';
 import { user, session, account, verification } from '../db/schema';
 
+// Extra origins can be injected at deploy time via BETTER_AUTH_TRUSTED_ORIGINS
+// (comma-separated). The hardcoded list covers all known production origins so
+// traffic works during the DNS switch from footyprophet.vercel.app → kingofcalcio.com.
+const extraOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? '')
+  .split(',').map(s => s.trim()).filter(Boolean);
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
@@ -18,9 +24,11 @@ export const auth = betterAuth({
   },
   secret: process.env.BETTER_AUTH_SECRET!,
   baseURL: process.env.BETTER_AUTH_URL!,
-  // Allow requests from both dev (Vite) and prod (Vercel) origins
   trustedOrigins: [
     'http://localhost:5173',
-    'https://footyprophet.vercel.app',
+    'https://footyprophet.vercel.app',   // keep during DNS transition
+    'https://www.kingofcalcio.com',
+    'https://kingofcalcio.com',
+    ...extraOrigins,
   ],
 });
