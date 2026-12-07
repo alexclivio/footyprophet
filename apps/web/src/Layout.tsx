@@ -94,7 +94,7 @@ export default function Layout({ activePage, currentUser, children }: LayoutProp
         <div className="fp-header__inner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
             <a href="/fixtures" className="fp-logo">
-              <span className="fp-logo__badge">FP</span>
+              <img src="/logo.svg" alt="" width="28" height="28" className="fp-logo__img" />
               <span className="fp-logo__name">FootyProphet</span>
             </a>
             <nav className="header-nav" aria-label="Main">
