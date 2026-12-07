@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   CurrentRoundResponse,
   LeaderboardEntry,
@@ -6,8 +6,8 @@ import type {
   MeResponse,
 } from '@footyprophet/shared';
 import { apiFetch } from './api';
-import { authClient } from './auth-client';
 import { KitAvatar } from './KitAvatar';
+import Layout from './Layout';
 import './Leaderboard.css';
 
 type Tab = 'round' | 'season';
@@ -28,44 +28,10 @@ function getRoundFromUrl(): number | null {
 
 // ── SVG icons ────────────────────────────────────────────────────────────────
 
-function IconSun() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="4"/>
-      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
-    </svg>
-  );
-}
-
-function IconMoon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
-    </svg>
-  );
-}
-
 function IconChevronDown() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
       <path d="M6 9l6 6 6-6"/>
-    </svg>
-  );
-}
-
-function IconCalendar() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="17" rx="2"/>
-      <path d="M3 9h18M8 2v4M16 2v4"/>
-    </svg>
-  );
-}
-
-function IconBars() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M8 21V11M16 21V7M12 21V3"/>
     </svg>
   );
 }
@@ -191,26 +157,8 @@ function LeaderboardTable({
 // ── Main component ────────────────────────────────────────────────────────────
 
 export default function Leaderboard() {
-  const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem('theme');
-    if (saved === 'dark') return true;
-    if (saved === 'light') return false;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-  });
-
-  useLayoutEffect(() => {
-    if (darkMode) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-    }
-    localStorage.setItem('theme', darkMode ? 'dark' : 'light');
-  }, [darkMode]);
-
   const [tab, setTab] = useState<Tab>(getTabFromUrl());
   const [currentUser, setCurrentUser] = useState<MeResponse | null | undefined>(undefined);
-  const [avatarOpen, setAvatarOpen] = useState(false);
-  const avatarRef = useRef<HTMLDivElement>(null);
 
   // Season / round meta
   const [season, setSeason] = useState<number | null>(null);
@@ -249,17 +197,6 @@ export default function Leaderboard() {
       })
       .catch(() => {/* keep defaults */});
   }, []);
-
-  // ── Avatar close-on-outside-click ───────────────────────────────────────────
-
-  useEffect(() => {
-    if (!avatarOpen) return;
-    function close(e: MouseEvent) {
-      if (avatarRef.current && !avatarRef.current.contains(e.target as Node)) setAvatarOpen(false);
-    }
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [avatarOpen]);
 
   // ── Fetch leaderboard ────────────────────────────────────────────────────────
 
@@ -312,16 +249,6 @@ export default function Leaderboard() {
 
   const isSignedIn = currentUser !== null && currentUser !== undefined;
 
-  async function handleSignIn() {
-    await authClient.signIn.social({ provider: 'google', callbackURL: '/' });
-  }
-
-  async function handleSignOut() {
-    await authClient.signOut();
-    setCurrentUser(null);
-    setAvatarOpen(false);
-  }
-
   const rows = data?.rows ?? [];
   const ownRow = data?.ownRow ?? null;
   const isOwnInRows = ownRow !== null && rows.some(r => r.isOwnRow);
@@ -345,57 +272,7 @@ export default function Leaderboard() {
   const seasonLabel = displaySeason ? `${displaySeason}/${String(displaySeason + 1).slice(2)}` : '—';
 
   return (
-    <>
-      {/* ── Header ── */}
-      <header className="lb-header">
-        <div className="lb-header__inner">
-          <div className="lb-header__left">
-            <a href="/" className="lb-logo">
-              <span className="lb-logo__badge">FP</span>
-              <span className="lb-logo__name">FootyProphet</span>
-            </a>
-            <nav className="lb-nav" aria-label="Main">
-              <a href="/" className="lb-nav__link">Fixtures</a>
-              <a href="/leaderboard" aria-current="page" className="lb-nav__link lb-nav__link--active">Leaderboard</a>
-            </nav>
-          </div>
-
-          <div className="lb-header__right">
-            <button
-              className="lb-theme-btn"
-              onClick={() => setDarkMode(d => !d)}
-              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {darkMode ? <IconSun /> : <IconMoon />}
-            </button>
-
-            {isSignedIn && (
-              <div className="lb-avatar-wrap" ref={avatarRef}>
-                  <button
-                    className="lb-avatar"
-                    onClick={() => setAvatarOpen(o => !o)}
-                    aria-label="Account menu"
-                    aria-expanded={avatarOpen}
-                  >
-                    <KitAvatar userId={currentUser.id} username={currentUser.username ?? currentUser.email} size={36} />
-                  </button>
-                  {avatarOpen && (
-                    <div className="lb-avatar-menu">
-                      <div className="lb-avatar-menu__username">@{currentUser.username ?? currentUser.email.split('@')[0]}</div>
-                      <a href="/account" className="lb-avatar-menu__item lb-avatar-menu__item--link">Account</a>
-                      <button className="lb-avatar-menu__item" onClick={handleSignOut}>Sign out</button>
-                    </div>
-                  )}
-              </div>
-            )}
-
-            {currentUser === null && (
-              <button className="lb-sign-in-btn" onClick={handleSignIn}>Sign in</button>
-            )}
-          </div>
-        </div>
-      </header>
-
+    <Layout activePage="leaderboard" currentUser={currentUser}>
       {/* ── Mobile header panel (title + tabs + picker) ── */}
       <div className="lb-panel lb-panel--mobile">
         <h1 className="lb-title">Leaderboard</h1>
@@ -523,7 +400,7 @@ export default function Leaderboard() {
                 })()}
                 <a href={tab === 'round'
                     ? `/round/${selectedRound ?? currentRound ?? 1}`
-                    : `/round/${currentRound ?? 1}`}
+                    : '/fixtures'}
                   className="lb-aside__link"
                 >
                   View my predictions
@@ -554,18 +431,6 @@ export default function Leaderboard() {
           <span className="lb-col--pts lb-pts">{ownRow.points}</span>
         </div>
       )}
-
-      {/* ── Mobile bottom nav ── */}
-      <nav className="lb-bottom-nav" aria-label="Main">
-        <a href="/" className="lb-bottom-nav__link">
-          <IconCalendar />
-          Fixtures
-        </a>
-        <a href="/leaderboard" aria-current="page" className="lb-bottom-nav__link lb-bottom-nav__link--active">
-          <IconBars />
-          Leaderboard
-        </a>
-      </nav>
-    </>
+    </Layout>
   );
 }

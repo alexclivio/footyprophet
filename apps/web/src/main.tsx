@@ -14,7 +14,7 @@ function Router() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  if (path.startsWith('/round/')) return <App />;
+  if (path === '/fixtures' || path.startsWith('/round/')) return <App />;
   if (path.startsWith('/leaderboard')) return <Leaderboard />;
   if (path.startsWith('/account')) return <Account />;
 
