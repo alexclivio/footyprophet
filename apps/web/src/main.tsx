@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import Account from './Account.tsx';
 import Home from './Home.tsx';
 import Leaderboard from './Leaderboard.tsx';
 
@@ -15,6 +16,7 @@ function Router() {
 
   if (path.startsWith('/round/')) return <App />;
   if (path.startsWith('/leaderboard')) return <Leaderboard />;
+  if (path.startsWith('/account')) return <Account />;
 
   // "/" and anything else — Home handles redirect if signed in
   return <Home />;

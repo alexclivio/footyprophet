@@ -105,6 +105,15 @@ export default function Home() {
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
 
+  const [accountDeleted] = useState(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('deleted') === '1') {
+      history.replaceState(null, '', '/');
+      return true;
+    }
+    return false;
+  });
+
   useLayoutEffect(() => {
     if (darkMode) {
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -163,6 +172,11 @@ export default function Home() {
 
   return (
     <>
+      {accountDeleted && (
+        <div className="hp-deleted-banner" role="alert">
+          Your account has been deleted.
+        </div>
+      )}
       {/* ── Header ── */}
       <header className="hp-header">
         <div className="hp-header__inner">

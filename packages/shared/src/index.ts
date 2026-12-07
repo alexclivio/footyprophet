@@ -45,6 +45,8 @@ export interface MeResponse {
   id: string;
   email: string;
   username: string | null; // null until the user picks one after first login
+  image: string | null;    // Google profile picture URL, or null
+  usernameChangedAt: string | null; // ISO string; null = never changed / first pick not done
 }
 
 export interface LeaderboardEntry {

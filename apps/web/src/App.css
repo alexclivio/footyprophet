@@ -207,6 +207,25 @@ body {
 
 .avatar-menu__item:hover { background: var(--chip); }
 
+.avatar--photo { overflow: hidden; }
+.avatar__photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+
+.avatar-menu__username {
+  padding: 8px 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar-menu__item--link {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+}
+
 .sign-in-btn {
   height: 36px;
   padding: 0 14px;

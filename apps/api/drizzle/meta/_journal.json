@@ -22,6 +22,13 @@
       "when": 1796347686168,
       "tag": "0002_add-predictions-table",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796621096348,
+      "tag": "0003_add-username-changed-at",
+      "breakpoints": true
     }
   ]
 }

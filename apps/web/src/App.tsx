@@ -712,7 +712,9 @@ export default function App() {
 
             {isSignedIn && (
               <div className="desktop-user">
-                <span className="avatar" aria-hidden="true">{avatarInitial}</span>
+                {currentUser.image
+                  ? <img src={currentUser.image} alt="" className="avatar avatar--photo" aria-hidden="true" />
+                  : <span className="avatar" aria-hidden="true">{avatarInitial}</span>}
                 @{currentUser.username ?? currentUser.email.split('@')[0]}
               </div>
             )}
@@ -729,10 +731,14 @@ export default function App() {
                   aria-label="Account menu"
                   aria-expanded={avatarOpen}
                 >
-                  {avatarInitial}
+                  {currentUser.image
+                    ? <img src={currentUser.image} alt="" className="avatar__photo" />
+                    : avatarInitial}
                 </button>
                 {avatarOpen && (
                   <div className="avatar-menu">
+                    <div className="avatar-menu__username">@{currentUser.username ?? currentUser.email.split('@')[0]}</div>
+                    <a href="/account" className="avatar-menu__item avatar-menu__item--link">Account</a>
                     <button className="avatar-menu__item" onClick={handleSignOut}>Sign out</button>
                   </div>
                 )}

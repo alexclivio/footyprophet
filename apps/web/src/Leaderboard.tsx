@@ -370,7 +370,9 @@ export default function Leaderboard() {
             {isSignedIn && (
               <>
                 <span className="lb-username-display">
-                  <span className="lb-avatar-sm">{avatarInitial}</span>
+                  {currentUser.image
+                    ? <img src={currentUser.image} alt="" className="lb-avatar-sm lb-avatar-sm--photo" aria-hidden="true" />
+                    : <span className="lb-avatar-sm">{avatarInitial}</span>}
                   @{currentUser.username ?? currentUser.email.split('@')[0]}
                 </span>
                 <div className="lb-avatar-wrap" ref={avatarRef}>
@@ -380,10 +382,14 @@ export default function Leaderboard() {
                     aria-label="Account menu"
                     aria-expanded={avatarOpen}
                   >
-                    {avatarInitial}
+                    {currentUser.image
+                      ? <img src={currentUser.image} alt="" className="lb-avatar__photo" />
+                      : avatarInitial}
                   </button>
                   {avatarOpen && (
                     <div className="lb-avatar-menu">
+                      <div className="lb-avatar-menu__username">@{currentUser.username ?? currentUser.email.split('@')[0]}</div>
+                      <a href="/account" className="lb-avatar-menu__item lb-avatar-menu__item--link">Account</a>
                       <button className="lb-avatar-menu__item" onClick={handleSignOut}>Sign out</button>
                     </div>
                   )}
