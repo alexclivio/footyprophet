@@ -37,45 +37,113 @@ function IconChevronDown() {
   );
 }
 
+function IconCheck() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+  );
+}
+
 // ── Round picker dropdown ────────────────────────────────────────────────────
 
 function RoundPicker({
   round,
-  maxRound,
+  startedRoundCount,
   onSelect,
 }: {
   round: number;
-  maxRound: number;
+  /** Number of rounds that have started (= current round). Menu only lists 1..startedRoundCount. */
+  startedRoundCount: number;
   onSelect: (r: number) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef   = useRef<HTMLButtonElement>(null);
+  const itemRefs     = useRef<(HTMLButtonElement | null)[]>([]);
 
+  // Rounds that have started, newest first
+  const rounds = Array.from({ length: startedRoundCount }, (_, i) => startedRoundCount - i);
+
+  // Close on outside click
   useEffect(() => {
     if (!open) return;
-    function close(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    function handleOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setOpen(false);
     }
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
   }, [open]);
 
-  const rounds = Array.from({ length: maxRound }, (_, i) => i + 1).reverse();
+  // On open: focus + scroll the selected item into view
+  useEffect(() => {
+    if (!open) return;
+    const idx = rounds.indexOf(round);
+    const target = idx >= 0 ? idx : 0;
+    requestAnimationFrame(() => {
+      const el = itemRefs.current[target];
+      el?.scrollIntoView({ block: 'nearest' });
+      el?.focus();
+    });
+  }, [open]);
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (!open) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setOpen(true);
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const focused = itemRefs.current.indexOf(document.activeElement as HTMLButtonElement);
+      const next = Math.min(focused + 1, rounds.length - 1);
+      const el = itemRefs.current[next];
+      el?.focus();
+      el?.scrollIntoView({ block: 'nearest' });
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const focused = itemRefs.current.indexOf(document.activeElement as HTMLButtonElement);
+      const next = Math.max(focused - 1, 0);
+      const el = itemRefs.current[next];
+      el?.focus();
+      el?.scrollIntoView({ block: 'nearest' });
+    }
+  }
 
   return (
-    <div ref={ref} className="lb-picker">
-      <button className="lb-picker__btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+    <div ref={containerRef} className="lb-picker" onKeyDown={handleKeyDown}>
+      <button
+        ref={triggerRef}
+        className="lb-picker__btn"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+      >
         Round {round}
         <IconChevronDown />
       </button>
       {open && (
         <ul className="lb-picker__menu" role="listbox" aria-label="Select round">
-          {rounds.map(r => (
+          {rounds.map((r, i) => (
             <li key={r} role="option" aria-selected={r === round}>
               <button
+                ref={el => { itemRefs.current[i] = el; }}
                 className={`lb-picker__item${r === round ? ' lb-picker__item--active' : ''}`}
-                onClick={() => { onSelect(r); setOpen(false); }}
+                onClick={() => { onSelect(r); setOpen(false); triggerRef.current?.focus(); }}
+                tabIndex={-1}
               >
+                <span className="lb-picker__item-icon">
+                  {r === round && <IconCheck />}
+                </span>
                 Round {r}
               </button>
             </li>
@@ -164,7 +232,6 @@ export default function Leaderboard() {
   // Season / round meta
   const [season, setSeason] = useState<number | null>(null);
   const [currentRound, setCurrentRound] = useState<number | null>(null);
-  const [maxRound, setMaxRound] = useState(MAX_ROUND);
   const [selectedRound, setSelectedRound] = useState<number | null>(getRoundFromUrl());
 
   // Leaderboard data
@@ -193,8 +260,8 @@ export default function Leaderboard() {
       .then(({ season: s, round }) => {
         setSeason(s);
         setCurrentRound(round);
-        setMaxRound(MAX_ROUND);
-        if (selectedRound === null) setSelectedRound(round);
+        // Clamp URL-provided round to started rounds only; default to current
+        setSelectedRound(prev => (prev === null || prev > round) ? round : prev);
       })
       .catch(() => {/* keep defaults */});
   }, []);
@@ -293,7 +360,7 @@ export default function Leaderboard() {
 
         <div className="lb-picker-row">
           {tab === 'round' && selectedRound !== null ? (
-            <RoundPicker round={selectedRound} maxRound={maxRound} onSelect={selectRound} />
+            <RoundPicker round={selectedRound} startedRoundCount={currentRound ?? 1} onSelect={selectRound} />
           ) : (
             <button className="lb-picker__btn" disabled>{seasonLabel}</button>
           )}
@@ -320,7 +387,7 @@ export default function Leaderboard() {
               >Season</button>
             </div>
             {tab === 'round' && selectedRound !== null ? (
-              <RoundPicker round={selectedRound} maxRound={maxRound} onSelect={selectRound} />
+              <RoundPicker round={selectedRound} startedRoundCount={currentRound ?? 1} onSelect={selectRound} />
             ) : (
               <button className="lb-picker__btn lb-picker__btn--disabled">{seasonLabel}</button>
             )}

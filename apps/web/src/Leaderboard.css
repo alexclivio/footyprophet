@@ -157,7 +157,9 @@ body {
 }
 
 .lb-picker__item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
   padding: 10px 12px;
   border: none;
@@ -170,12 +172,22 @@ body {
   border-radius: 7px;
 }
 
-.lb-picker__item:hover { background: var(--divider); }
+.lb-picker__item:hover,
+.lb-picker__item:focus { background: var(--divider); outline: none; }
 
 .lb-picker__item--active {
   background: var(--good-bg);
-  color: var(--good);
+  color: var(--accent-text);
   font-weight: 600;
+}
+
+/* Fixed-width icon slot so text aligns across all items */
+.lb-picker__item-icon {
+  width: 14px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  color: var(--accent-text);
 }
 
 /* ════════════════════════════════════════
