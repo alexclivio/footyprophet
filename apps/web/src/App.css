@@ -107,24 +107,6 @@ body {
 /* color is set inline from computeRoundStatusLine */
 .round-bar__sub   { font-size: 12px; font-weight: 600; }
 
-/* ── Accent Next button (one round before the open round) ── */
-.round-btn--accent {
-  position: relative;
-  border: 1.5px solid var(--accent-text) !important;
-}
-
-.round-btn__dot {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--good);
-  border: 2px solid var(--surface);
-  display: block;
-}
-
 /* ── "Jump to Round N →" inline link in the status line ── */
 .round-sub__jump {
   background: none;

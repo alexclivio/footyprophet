@@ -181,16 +181,19 @@ export interface RoundStatusLine {
   color: 'good' | 'muted';
   /** Non-null when viewing 2+ rounds before the open round: show a jump link. */
   jumpToRound: number | null;
-  /** True when viewing exactly 1 round before the open round: highlight Next button. */
-  highlightNext: boolean;
+  /**
+   * Non-null when viewing exactly 1 round before the open round.
+   * Plain text suffix rendered in var(--accent-text): e.g. "Round 15 is open".
+   */
+  openRoundSuffix: string | null;
 }
 
 /**
  * Compute the status line shown under the round title on both mobile and desktop.
  *
- * Also drives the two navigation hints:
- *  - highlightNext: add an accent border + green dot to the Next button
- *  - jumpToRound: append "Jump to Round N →" link in the status line
+ * Navigation hints:
+ *  - openRoundSuffix: appended in accent colour when 1 round before open
+ *  - jumpToRound: "Jump to Round N →" link when 2+ rounds before open
  */
 export function computeRoundStatusLine(
   displayRound: number,
@@ -198,32 +201,33 @@ export function computeRoundStatusLine(
   matches: Array<{ status: string; isLocked: boolean }>,
 ): RoundStatusLine {
   const delta = openRound - displayRound;
-  const highlightNext = delta === 1;
-  const jumpToRound  = delta >= 2 ? openRound : null;
 
   if (displayRound === openRound) {
     return {
       text: 'Open · each match locks at kickoff',
       color: 'good',
       jumpToRound: null,
-      highlightNext: false,
+      openRoundSuffix: null,
     };
   }
 
   if (displayRound > openRound) {
-    return { text: '', color: 'muted', jumpToRound: null, highlightNext: false };
+    return { text: '', color: 'muted', jumpToRound: null, openRoundSuffix: null };
   }
 
   // Past round
+  const jumpToRound    = delta >= 2 ? openRound : null;
+  const openRoundSuffix = delta === 1 ? `Round ${openRound} is open` : null;
+
   if (matches.length === 0) {
-    return { text: '', color: 'muted', jumpToRound, highlightNext };
+    return { text: '', color: 'muted', jumpToRound, openRoundSuffix };
   }
   const allFinished = matches.every(m => m.status === 'finished');
   return {
     text: allFinished ? 'Finished' : 'In progress',
     color: 'muted',
     jumpToRound,
-    highlightNext,
+    openRoundSuffix,
   };
 }
 

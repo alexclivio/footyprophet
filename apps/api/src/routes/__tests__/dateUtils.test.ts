@@ -154,7 +154,7 @@ describe('computeRoundStatusLine — open round', () => {
     const r = computeRoundStatusLine(15, 15, [SCHEDULED_OPEN]);
     expect(r.text).toBe('Open · each match locks at kickoff');
     expect(r.color).toBe('good');
-    expect(r.highlightNext).toBe(false);
+    expect(r.openRoundSuffix).toBeNull();
     expect(r.jumpToRound).toBeNull();
   });
 });
@@ -163,22 +163,34 @@ describe('computeRoundStatusLine — future round', () => {
   it('returns empty text, no hints', () => {
     const r = computeRoundStatusLine(16, 15, [SCHEDULED_OPEN]);
     expect(r.text).toBe('');
-    expect(r.highlightNext).toBe(false);
+    expect(r.openRoundSuffix).toBeNull();
     expect(r.jumpToRound).toBeNull();
   });
 });
 
-describe('computeRoundStatusLine — past round, all finished', () => {
-  it('returns "Finished" in muted', () => {
+describe('computeRoundStatusLine — 1 round before open', () => {
+  it('appends "Round N is open" suffix when all finished', () => {
     const r = computeRoundStatusLine(14, 15, [FINISHED, FINISHED]);
     expect(r.text).toBe('Finished');
     expect(r.color).toBe('muted');
+    expect(r.openRoundSuffix).toBe('Round 15 is open');
+    expect(r.jumpToRound).toBeNull();
   });
 
-  it('highlights Next button when exactly 1 round before open', () => {
-    const r = computeRoundStatusLine(14, 15, [FINISHED]);
-    expect(r.highlightNext).toBe(true);
+  it('appends "Round N is open" suffix when in progress', () => {
+    const r = computeRoundStatusLine(14, 15, [FINISHED, SCHEDULED_LOCKED]);
+    expect(r.text).toBe('In progress');
+    expect(r.openRoundSuffix).toBe('Round 15 is open');
     expect(r.jumpToRound).toBeNull();
+  });
+});
+
+describe('computeRoundStatusLine — past round, all finished (no suffix context)', () => {
+  it('returns "Finished" with no suffix when 2+ rounds before open', () => {
+    const r = computeRoundStatusLine(13, 15, [FINISHED, FINISHED]);
+    expect(r.text).toBe('Finished');
+    expect(r.openRoundSuffix).toBeNull();
+    expect(r.jumpToRound).toBe(15);
   });
 });
 
@@ -191,14 +203,15 @@ describe('computeRoundStatusLine — past round, in progress', () => {
 });
 
 describe('computeRoundStatusLine — 2+ rounds before open', () => {
-  it('provides jumpToRound (not highlightNext) when 2 rounds before', () => {
+  it('provides jumpToRound (not openRoundSuffix) when 2 rounds before', () => {
     const r = computeRoundStatusLine(13, 15, [FINISHED]);
-    expect(r.highlightNext).toBe(false);
+    expect(r.openRoundSuffix).toBeNull();
     expect(r.jumpToRound).toBe(15);
   });
 
   it('provides jumpToRound when 5 rounds before open', () => {
     const r = computeRoundStatusLine(10, 15, [FINISHED]);
     expect(r.jumpToRound).toBe(15);
+    expect(r.openRoundSuffix).toBeNull();
   });
 });

@@ -609,24 +609,16 @@ export default function App() {
     </button>
   );
 
-  const nextBtn = (className: string, iconSize?: number) => {
-    const accent = statusLine?.highlightNext ?? false;
-    const label = accent
-      ? `Round ${openRound} is open for predictions`
-      : 'Next round';
-    return (
-      <button
-        className={`${className}${accent ? ' round-btn--accent' : ''}`}
-        onClick={() => displayRound && navigate(displayRound + 1)}
-        disabled={!displayRound || displayRound >= MAX_ROUND}
-        aria-label={label}
-        title={accent ? label : undefined}
-      >
-        {accent && <span className="round-btn__dot" aria-hidden="true" />}
-        <IconChevronRight size={iconSize} />
-      </button>
-    );
-  };
+  const nextBtn = (className: string, iconSize?: number) => (
+    <button
+      className={className}
+      onClick={() => displayRound && navigate(displayRound + 1)}
+      disabled={!displayRound || displayRound >= MAX_ROUND}
+      aria-label="Next round"
+    >
+      <IconChevronRight size={iconSize} />
+    </button>
+  );
 
   return (
     <Layout activePage="fixtures" currentUser={currentUser}>
@@ -642,6 +634,9 @@ export default function App() {
                 style={{ color: `var(--${statusLine.color})` }}
               >
                 {statusLine.text}
+                {statusLine.openRoundSuffix && (
+                  <> · <span style={{ color: 'var(--accent-text)' }}>{statusLine.openRoundSuffix}</span></>
+                )}
                 {statusLine.jumpToRound !== null && (
                   <> · <button
                     className="round-sub__jump"
@@ -695,6 +690,9 @@ export default function App() {
                     style={{ color: `var(--${statusLine.color})` }}
                   >
                     {statusLine.text}
+                    {statusLine.openRoundSuffix && (
+                      <> · <span style={{ color: 'var(--accent-text)' }}>{statusLine.openRoundSuffix}</span></>
+                    )}
                     {statusLine.jumpToRound !== null && (
                       <> · <button
                         className="round-sub__jump"
