@@ -3,7 +3,7 @@
 // new Date("2026-12-05T00:00:00Z") in Pacific time = Dec 4, not Dec 5.
 import { describe, it, expect } from 'vitest';
 import type { OpenRoundResponse } from '@footyprophet/shared';
-import { computeDisplayRound, dateRange, parseKickoff } from '@footyprophet/shared';
+import { computeDisplayRound, computeRoundStatusLine, dateRange, parseKickoff } from '@footyprophet/shared';
 
 describe('parseKickoff', () => {
   it('converts midnight UTC to local midnight so the calendar date matches UTC', () => {
@@ -140,5 +140,65 @@ describe('computeDisplayRound — TZ=America/Los_Angeles', () => {
     const result = computeDisplayRound(info, new Date());
     expect(result.round).toBe(1);
     expect(result.showBanner).toBe(false);
+  });
+});
+
+// ── computeRoundStatusLine ────────────────────────────────────────────────────
+
+const FINISHED = { status: 'finished', isLocked: true };
+const SCHEDULED_LOCKED = { status: 'scheduled', isLocked: true };
+const SCHEDULED_OPEN = { status: 'scheduled', isLocked: false };
+
+describe('computeRoundStatusLine — open round', () => {
+  it('returns "Open · each match locks at kickoff" in green', () => {
+    const r = computeRoundStatusLine(15, 15, [SCHEDULED_OPEN]);
+    expect(r.text).toBe('Open · each match locks at kickoff');
+    expect(r.color).toBe('good');
+    expect(r.highlightNext).toBe(false);
+    expect(r.jumpToRound).toBeNull();
+  });
+});
+
+describe('computeRoundStatusLine — future round', () => {
+  it('returns empty text, no hints', () => {
+    const r = computeRoundStatusLine(16, 15, [SCHEDULED_OPEN]);
+    expect(r.text).toBe('');
+    expect(r.highlightNext).toBe(false);
+    expect(r.jumpToRound).toBeNull();
+  });
+});
+
+describe('computeRoundStatusLine — past round, all finished', () => {
+  it('returns "Finished" in muted', () => {
+    const r = computeRoundStatusLine(14, 15, [FINISHED, FINISHED]);
+    expect(r.text).toBe('Finished');
+    expect(r.color).toBe('muted');
+  });
+
+  it('highlights Next button when exactly 1 round before open', () => {
+    const r = computeRoundStatusLine(14, 15, [FINISHED]);
+    expect(r.highlightNext).toBe(true);
+    expect(r.jumpToRound).toBeNull();
+  });
+});
+
+describe('computeRoundStatusLine — past round, in progress', () => {
+  it('returns "In progress" when some locked but not all finished', () => {
+    const r = computeRoundStatusLine(14, 15, [FINISHED, SCHEDULED_LOCKED]);
+    expect(r.text).toBe('In progress');
+    expect(r.color).toBe('muted');
+  });
+});
+
+describe('computeRoundStatusLine — 2+ rounds before open', () => {
+  it('provides jumpToRound (not highlightNext) when 2 rounds before', () => {
+    const r = computeRoundStatusLine(13, 15, [FINISHED]);
+    expect(r.highlightNext).toBe(false);
+    expect(r.jumpToRound).toBe(15);
+  });
+
+  it('provides jumpToRound when 5 rounds before open', () => {
+    const r = computeRoundStatusLine(10, 15, [FINISHED]);
+    expect(r.jumpToRound).toBe(15);
   });
 });

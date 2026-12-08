@@ -172,6 +172,61 @@ export function validateUsernameFormat(
   return { ok: true, normalized: s };
 }
 
+// ── Round status line ─────────────────────────────────────────────────────────
+
+export interface RoundStatusLine {
+  /** Human-readable status text; empty string when nothing should be shown. */
+  text: string;
+  /** CSS token suffix: 'good' → var(--good), 'muted' → var(--muted). */
+  color: 'good' | 'muted';
+  /** Non-null when viewing 2+ rounds before the open round: show a jump link. */
+  jumpToRound: number | null;
+  /** True when viewing exactly 1 round before the open round: highlight Next button. */
+  highlightNext: boolean;
+}
+
+/**
+ * Compute the status line shown under the round title on both mobile and desktop.
+ *
+ * Also drives the two navigation hints:
+ *  - highlightNext: add an accent border + green dot to the Next button
+ *  - jumpToRound: append "Jump to Round N →" link in the status line
+ */
+export function computeRoundStatusLine(
+  displayRound: number,
+  openRound: number,
+  matches: Array<{ status: string; isLocked: boolean }>,
+): RoundStatusLine {
+  const delta = openRound - displayRound;
+  const highlightNext = delta === 1;
+  const jumpToRound  = delta >= 2 ? openRound : null;
+
+  if (displayRound === openRound) {
+    return {
+      text: 'Open · each match locks at kickoff',
+      color: 'good',
+      jumpToRound: null,
+      highlightNext: false,
+    };
+  }
+
+  if (displayRound > openRound) {
+    return { text: '', color: 'muted', jumpToRound: null, highlightNext: false };
+  }
+
+  // Past round
+  if (matches.length === 0) {
+    return { text: '', color: 'muted', jumpToRound, highlightNext };
+  }
+  const allFinished = matches.every(m => m.status === 'finished');
+  return {
+    text: allFinished ? 'Finished' : 'In progress',
+    color: 'muted',
+    jumpToRound,
+    highlightNext,
+  };
+}
+
 // ── Date utilities ────────────────────────────────────────────────────────────
 
 /**

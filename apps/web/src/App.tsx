@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MatchDto, MeResponse, OpenRoundResponse, PredictionDto, RoundMatchesResponse } from '@footyprophet/shared';
-import { RESERVED_USERNAMES, computeDisplayRound, parseKickoff, validateUsernameFormat } from '@footyprophet/shared';
+import { RESERVED_USERNAMES, computeDisplayRound, computeRoundStatusLine, parseKickoff, validateUsernameFormat } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import Layout from './Layout';
 import './App.css';
@@ -480,8 +480,6 @@ export default function App() {
   const [roundMatches, setRoundMatches] = useState<RoundMatchesResponse>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showBanner, setShowBanner] = useState(false);
-  const [bannerNextRound, setBannerNextRound] = useState<number | null>(null);
 
   useEffect(() => {
     apiFetch<MeResponse>('/api/me')
@@ -524,10 +522,7 @@ export default function App() {
       .then(info => {
         setSeason(info.season);
         setOpenRound(info.round);
-        const { round: defaultRound, showBanner: sb, bannerNextRound: bnr } =
-          computeDisplayRound(info, new Date());
-        setShowBanner(sb);
-        setBannerNextRound(bnr ?? null);
+        const { round: defaultRound } = computeDisplayRound(info, new Date());
         const urlRound = getUrlRound();
         const round = urlRound ?? defaultRound;
         if (!urlRound) window.history.replaceState(null, '', `/round/${round}`);
@@ -599,10 +594,9 @@ export default function App() {
     m => m.prediction?.isBanker === true && m.isLocked,
   );
 
-  const roundSubtitle =
-    roundState === 'open'   ? 'Open · each match locks at kickoff'
-    : roundState === 'future' ? 'Predictions not open yet'
-    : '';
+  const statusLine = openRound !== null && displayRound !== null
+    ? computeRoundStatusLine(displayRound, openRound, roundMatches)
+    : null;
 
   const prevBtn = (className: string, iconSize?: number) => (
     <button
@@ -615,16 +609,24 @@ export default function App() {
     </button>
   );
 
-  const nextBtn = (className: string, iconSize?: number) => (
-    <button
-      className={className}
-      onClick={() => displayRound && navigate(displayRound + 1)}
-      disabled={!displayRound || displayRound >= MAX_ROUND}
-      aria-label="Next round"
-    >
-      <IconChevronRight size={iconSize} />
-    </button>
-  );
+  const nextBtn = (className: string, iconSize?: number) => {
+    const accent = statusLine?.highlightNext ?? false;
+    const label = accent
+      ? `Round ${openRound} is open for predictions`
+      : 'Next round';
+    return (
+      <button
+        className={`${className}${accent ? ' round-btn--accent' : ''}`}
+        onClick={() => displayRound && navigate(displayRound + 1)}
+        disabled={!displayRound || displayRound >= MAX_ROUND}
+        aria-label={label}
+        title={accent ? label : undefined}
+      >
+        {accent && <span className="round-btn__dot" aria-hidden="true" />}
+        <IconChevronRight size={iconSize} />
+      </button>
+    );
+  };
 
   return (
     <Layout activePage="fixtures" currentUser={currentUser}>
@@ -634,24 +636,23 @@ export default function App() {
           {prevBtn('round-bar__btn')}
           <div className="round-bar__center">
             <h1 className="round-bar__title">Round {displayRound}</h1>
-            {roundSubtitle && <span className="round-bar__sub">{roundSubtitle}</span>}
+            {statusLine?.text && (
+              <span
+                className="round-bar__sub"
+                style={{ color: `var(--${statusLine.color})` }}
+              >
+                {statusLine.text}
+                {statusLine.jumpToRound !== null && (
+                  <> · <button
+                    className="round-sub__jump"
+                    onClick={() => navigate(statusLine.jumpToRound!)}
+                  >Jump to Round {statusLine.jumpToRound} →</button></>
+                )}
+              </span>
+            )}
           </div>
           {nextBtn('round-bar__btn')}
         </nav>
-      )}
-
-      {/* ── Open-round banner (shown while displaying a fully-kicked-off round) ── */}
-      {showBanner && bannerNextRound !== null && (
-        <div className="round-banner">
-          <span>Round {bannerNextRound} is open for predictions</span>
-          <button
-            className="round-banner__link"
-            onClick={() => navigate(bannerNextRound!)}
-            aria-label={`Go to Round ${bannerNextRound} predictions`}
-          >
-            Go to Round {bannerNextRound} →
-          </button>
-        </div>
       )}
 
       {/* ── Username picker banner ── */}
@@ -688,7 +689,20 @@ export default function App() {
               {prevBtn('round-row__btn', 18)}
               <div className="round-row__title-wrap">
                 <h1 className="round-row__title">Round {displayRound}</h1>
-                {roundSubtitle && <span className="round-row__sub">{roundSubtitle}</span>}
+                {statusLine?.text && (
+                  <span
+                    className="round-row__sub"
+                    style={{ color: `var(--${statusLine.color})` }}
+                  >
+                    {statusLine.text}
+                    {statusLine.jumpToRound !== null && (
+                      <> · <button
+                        className="round-sub__jump"
+                        onClick={() => navigate(statusLine.jumpToRound!)}
+                      >Jump to Round {statusLine.jumpToRound} →</button></>
+                    )}
+                  </span>
+                )}
               </div>
               {nextBtn('round-row__btn', 18)}
             </div>
