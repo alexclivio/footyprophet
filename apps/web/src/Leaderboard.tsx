@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type {
-  CurrentRoundResponse,
   LeaderboardEntry,
   LeaderboardResponse,
   MeResponse,
+  OpenRoundResponse,
 } from '@footyprophet/shared';
 import { parseKickoff } from '@footyprophet/shared';
 import { apiFetch } from './api';
@@ -49,12 +49,12 @@ function IconCheck() {
 
 function RoundPicker({
   round,
-  startedRoundCount,
+  maxListedRound,
   onSelect,
 }: {
   round: number;
-  /** Number of rounds that have started (= current round). Menu only lists 1..startedRoundCount. */
-  startedRoundCount: number;
+  /** Highest round to show in the menu (= open round). Lists 1..maxListedRound newest-first. */
+  maxListedRound: number;
   onSelect: (r: number) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -62,8 +62,8 @@ function RoundPicker({
   const triggerRef   = useRef<HTMLButtonElement>(null);
   const itemRefs     = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // Rounds that have started, newest first
-  const rounds = Array.from({ length: startedRoundCount }, (_, i) => startedRoundCount - i);
+  // Open round + all started rounds, newest first (open round is at the top when it hasn't started yet)
+  const rounds = Array.from({ length: maxListedRound }, (_, i) => maxListedRound - i);
 
   // Close on outside click
   useEffect(() => {
@@ -232,6 +232,7 @@ export default function Leaderboard() {
   // Season / round meta
   const [season, setSeason] = useState<number | null>(null);
   const [currentRound, setCurrentRound] = useState<number | null>(null);
+  const [openRound, setOpenRound] = useState<number | null>(null);
   const [selectedRound, setSelectedRound] = useState<number | null>(getRoundFromUrl());
 
   // Leaderboard data
@@ -256,12 +257,17 @@ export default function Leaderboard() {
 
   useEffect(() => {
     // Get current round from API (round board defaults to current round per CLAUDE.md)
-    apiFetch<CurrentRoundResponse>('/api/rounds/current')
-      .then(({ season: s, round }) => {
+    apiFetch<OpenRoundResponse>('/api/rounds/open')
+      .then(({ season: s, round: open, currentRound: current }) => {
         setSeason(s);
-        setCurrentRound(round);
-        // Clamp URL-provided round to started rounds only; default to current
-        setSelectedRound(prev => (prev === null || prev > round) ? round : prev);
+        setCurrentRound(current);
+        setOpenRound(open);
+        // Default to current round; clamp any URL-provided future round to current
+        setSelectedRound(prev => {
+          if (prev === null) return current;
+          if (prev > open) return current;   // round beyond open is never valid
+          return prev;
+        });
       })
       .catch(() => {/* keep defaults */});
   }, []);
@@ -360,7 +366,7 @@ export default function Leaderboard() {
 
         <div className="lb-picker-row">
           {tab === 'round' && selectedRound !== null ? (
-            <RoundPicker round={selectedRound} startedRoundCount={currentRound ?? 1} onSelect={selectRound} />
+            <RoundPicker round={selectedRound} maxListedRound={openRound ?? currentRound ?? 1} onSelect={selectRound} />
           ) : (
             <button className="lb-picker__btn" disabled>{seasonLabel}</button>
           )}
@@ -387,7 +393,7 @@ export default function Leaderboard() {
               >Season</button>
             </div>
             {tab === 'round' && selectedRound !== null ? (
-              <RoundPicker round={selectedRound} startedRoundCount={currentRound ?? 1} onSelect={selectRound} />
+              <RoundPicker round={selectedRound} maxListedRound={openRound ?? currentRound ?? 1} onSelect={selectRound} />
             ) : (
               <button className="lb-picker__btn lb-picker__btn--disabled">{seasonLabel}</button>
             )}
