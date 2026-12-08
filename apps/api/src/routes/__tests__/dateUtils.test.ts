@@ -160,9 +160,10 @@ describe('computeRoundStatusLine — open round', () => {
 });
 
 describe('computeRoundStatusLine — future round', () => {
-  it('returns empty text, no hints', () => {
+  it('returns "Upcoming" in muted, no hints', () => {
     const r = computeRoundStatusLine(16, 15, [SCHEDULED_OPEN]);
-    expect(r.text).toBe('');
+    expect(r.text).toBe('Upcoming');
+    expect(r.color).toBe('muted');
     expect(r.openRoundSuffix).toBeNull();
     expect(r.jumpToRound).toBeNull();
   });

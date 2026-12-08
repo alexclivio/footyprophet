@@ -739,14 +739,20 @@ export default function App() {
           </div>
         )}
 
-        {/* 2× hint text: open round, signed in with username */}
-        {isSignedIn && currentUser.username !== null && roundState === 'open' && !loading && (
-          <p className="hint-text">
-            {bankerIsLocked
-              ? 'Your 2× points match is locked in for this round.'
-              : <>Pick one match per round for <span className="hint-text__banker">2× points</span>.</>
-            }
-          </p>
+        {/* Hint row — open round (signed-in with username) or future round */}
+        {!loading && (
+          roundState === 'open' && isSignedIn && currentUser.username !== null
+            ? <p className="hint-text">
+                {bankerIsLocked
+                  ? 'Your 2× points match is locked in for this round.'
+                  : <>Pick one match per round for <span className="hint-text__banker">2× points</span>.</>
+                }
+              </p>
+            : roundState === 'future' && displayRound !== null
+              ? <p className="hint-text">
+                  Predictions for this round open after Round {displayRound - 1}.
+                </p>
+              : null
         )}
 
         {loading && <p className="status-msg">Loading…</p>}
@@ -754,9 +760,6 @@ export default function App() {
 
         {!loading && !error && (
           <>
-            {roundState === 'future' && (
-              <p className="status-msg" style={{ paddingTop: 0 }}>Predictions not open yet</p>
-            )}
             <div className="cards-area">
               {roundMatches.map(m => (
                 <MatchCard

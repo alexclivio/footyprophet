@@ -212,7 +212,7 @@ export function computeRoundStatusLine(
   }
 
   if (displayRound > openRound) {
-    return { text: '', color: 'muted', jumpToRound: null, openRoundSuffix: null };
+    return { text: 'Upcoming', color: 'muted', jumpToRound: null, openRoundSuffix: null };
   }
 
   // Past round
