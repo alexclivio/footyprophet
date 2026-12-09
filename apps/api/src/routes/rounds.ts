@@ -52,12 +52,14 @@ router.get('/rounds/open', async (_req: Request, res: Response) => {
 
   const { season } = latest;
 
-  // One query: for every round in this season, get its earliest and latest kickoff
+  // One query: for every round in this season, get its earliest and latest kickoff.
+  // `latest` intentionally excludes postponed/cancelled so one delayed match
+  // cannot hold an old round as the default for weeks.
   const roundKickoffs = await db
     .select({
       round: matches.round,
       earliest: sql<Date | null>`min(${matches.kickoffAt})`,
-      latest: sql<Date | null>`max(${matches.kickoffAt})`,
+      latest: sql<Date | null>`max(CASE WHEN ${matches.status} NOT IN ('postponed', 'cancelled') THEN ${matches.kickoffAt} END)`,
     })
     .from(matches)
     .where(eq(matches.season, season))
@@ -78,12 +80,17 @@ router.get('/rounds/open', async (_req: Request, res: Response) => {
   );
   const currentRound = currentRow?.round ?? 1;
 
-  // Open round: use current round if it still has at least one future match;
-  // otherwise advance to the next round (capped at the last round of the season)
+  // Open round: use current round if it still has at least one future non-postponed match;
+  // otherwise advance to the next round (capped at the last round of the season).
+  // currentRow === undefined means no round has started yet → round 1 is open.
+  // latestInCurrent === null means all matches in the current round are postponed/cancelled
+  // → treat as fully played and advance.
   const latestInCurrent = currentRow?.latest;
-  const hasUpcoming = latestInCurrent !== null && latestInCurrent !== undefined
-    ? new Date(latestInCurrent).getTime() > now.getTime()
-    : true; // before the season: round 1 is entirely upcoming
+  const hasUpcoming =
+    currentRow === undefined ||
+    (latestInCurrent !== null &&
+      latestInCurrent !== undefined &&
+      new Date(latestInCurrent).getTime() > now.getTime());
 
   const round = hasUpcoming ? currentRound : Math.min(currentRound + 1, maxRound);
 

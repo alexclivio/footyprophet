@@ -5,7 +5,7 @@ import type {
   MeResponse,
   OpenRoundResponse,
 } from '@footyprophet/shared';
-import { parseKickoff } from '@footyprophet/shared';
+import { computeDisplayRound, parseKickoff } from '@footyprophet/shared';
 import { apiFetch } from './api';
 import { KitAvatar } from './KitAvatar';
 import Layout from './Layout';
@@ -234,6 +234,8 @@ export default function Leaderboard() {
   const [currentRound, setCurrentRound] = useState<number | null>(null);
   const [openRound, setOpenRound] = useState<number | null>(null);
   const [selectedRound, setSelectedRound] = useState<number | null>(getRoundFromUrl());
+  // Tracks the last auto-computed default so a stale-data second load can update it
+  const autoDefaultRoundRef = useRef<number | null>(null);
 
   // Leaderboard data
   const [data, setData] = useState<LeaderboardResponse | null>(null);
@@ -257,15 +259,19 @@ export default function Leaderboard() {
 
   useEffect(() => {
     // Get current round from API (round board defaults to current round per CLAUDE.md)
-    apiFetch<OpenRoundResponse>('/api/rounds/open')
-      .then(({ season: s, round: open, currentRound: current }) => {
-        setSeason(s);
-        setCurrentRound(current);
-        setOpenRound(open);
-        // Default to current round; clamp any URL-provided future round to current
+    apiFetch<OpenRoundResponse>('/api/rounds/open', { cache: 'no-cache' })
+      .then(info => {
+        setSeason(info.season);
+        setCurrentRound(info.currentRound);
+        setOpenRound(info.round);
+        const { round: defaultRound } = computeDisplayRound(info, new Date());
+        const prevAutoDefault = autoDefaultRoundRef.current;
+        autoDefaultRoundRef.current = defaultRound;
+        // If the user hasn't picked a round (or is still on the prev auto-default),
+        // update to the freshly computed default. This handles stale-while-revalidate.
         setSelectedRound(prev => {
-          if (prev === null) return current;
-          if (prev > open) return current;   // round beyond open is never valid
+          if (prev === null || prev === prevAutoDefault) return defaultRound;
+          if (prev > MAX_ROUND) return defaultRound;
           return prev;
         });
       })
@@ -294,8 +300,15 @@ export default function Leaderboard() {
 
   useEffect(() => {
     if (season === null || selectedRound === null) return;
+    // Future rounds (beyond open) have no predictions → skip fetch, show placeholder
+    if (openRound !== null && selectedRound > openRound) {
+      setData(null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     void fetchData(season, tab, selectedRound);
-  }, [season, tab, selectedRound, currentUser]);
+  }, [season, tab, selectedRound, currentUser, openRound]);
 
   // Poll every 60s while round is in progress
   useEffect(() => {
@@ -315,6 +328,7 @@ export default function Leaderboard() {
   }
 
   function selectRound(r: number) {
+    autoDefaultRoundRef.current = null; // user is driving; don't auto-override
     setSelectedRound(r);
     window.history.pushState(null, '', `/leaderboard/round/${r}`);
   }
@@ -366,7 +380,7 @@ export default function Leaderboard() {
 
         <div className="lb-picker-row">
           {tab === 'round' && selectedRound !== null ? (
-            <RoundPicker round={selectedRound} maxListedRound={openRound ?? currentRound ?? 1} onSelect={selectRound} />
+            <RoundPicker round={selectedRound} maxListedRound={MAX_ROUND} onSelect={selectRound} />
           ) : (
             <button className="lb-picker__btn" disabled>{seasonLabel}</button>
           )}
@@ -393,7 +407,7 @@ export default function Leaderboard() {
               >Season</button>
             </div>
             {tab === 'round' && selectedRound !== null ? (
-              <RoundPicker round={selectedRound} maxListedRound={openRound ?? currentRound ?? 1} onSelect={selectRound} />
+              <RoundPicker round={selectedRound} maxListedRound={MAX_ROUND} onSelect={selectRound} />
             ) : (
               <button className="lb-picker__btn lb-picker__btn--disabled">{seasonLabel}</button>
             )}
@@ -420,10 +434,13 @@ export default function Leaderboard() {
                 </span>
               </div>
 
-              {loading && <p className="lb-status">Loading…</p>}
-              {error && <p className="lb-status lb-status--error">{error}</p>}
-
-              {!loading && !error && (
+              {openRound !== null && selectedRound !== null && selectedRound > openRound ? (
+                <p className="lb-status">Round {selectedRound} hasn't started yet.</p>
+              ) : loading ? (
+                <p className="lb-status">Loading…</p>
+              ) : error ? (
+                <p className="lb-status lb-status--error">{error}</p>
+              ) : (
                 <LeaderboardTable rows={rows} ownRow={ownRow} tab={tab} />
               )}
             </div>

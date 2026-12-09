@@ -477,6 +477,9 @@ export default function App() {
   const [season, setSeason] = useState<number | null>(null);
   const [openRound, setOpenRound] = useState<number | null>(null);
   const [displayRound, setDisplayRound] = useState<number | null>(getUrlRound());
+  // Capture the URL round present on mount (before any replaceState calls) so that
+  // a stale-while-revalidate second load can still apply the fresh auto-default.
+  const urlRoundOnMountRef = useRef(getUrlRound());
   const [roundMatches, setRoundMatches] = useState<RoundMatchesResponse>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -518,12 +521,14 @@ export default function App() {
   }
 
   useEffect(() => {
-    apiFetch<OpenRoundResponse>('/api/rounds/open')
+    apiFetch<OpenRoundResponse>('/api/rounds/open', { cache: 'no-cache' })
       .then(info => {
         setSeason(info.season);
         setOpenRound(info.round);
         const { round: defaultRound } = computeDisplayRound(info, new Date());
-        const urlRound = getUrlRound();
+        // Use the original URL round (not the one replaceState may have written) so
+        // a stale-while-revalidate second fire still applies the fresh auto-default.
+        const urlRound = urlRoundOnMountRef.current;
         const round = urlRound ?? defaultRound;
         if (!urlRound) window.history.replaceState(null, '', `/round/${round}`);
         setDisplayRound(round);

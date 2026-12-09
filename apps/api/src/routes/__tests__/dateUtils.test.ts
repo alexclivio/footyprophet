@@ -141,6 +141,52 @@ describe('computeDisplayRound — TZ=America/Los_Angeles', () => {
     expect(result.round).toBe(1);
     expect(result.showBanner).toBe(false);
   });
+
+  it('Wednesday 9 AM: shows round 15 (both fixtures and leaderboard use same function)', () => {
+    // Monday was the last kickoff; Tuesday midnight switched; Wednesday is well past.
+    // Wed Dec 9 9:00 AM Pacific = 2026-12-09T17:00:00Z
+    const now = new Date('2026-12-09T17:00:00.000Z');
+    const result = computeDisplayRound(baseInfo, now);
+    expect(result.round).toBe(15);
+    expect(result.showBanner).toBe(false);
+  });
+
+  it('Monday 11:59 PM Pacific: still round 14 (1 minute before midnight switchover)', () => {
+    // Mon 11:59 PM Pacific = 2026-12-08T07:59:00Z (PST = UTC-8; midnight = 08:00Z)
+    const now = new Date('2026-12-08T07:59:00.000Z');
+    const result = computeDisplayRound(baseInfo, now);
+    expect(result.round).toBe(14);
+    expect(result.showBanner).toBe(true);
+  });
+
+  it('postponed match: API supplies last played kickoff; switch happens day after', () => {
+    // Round 14 has 9 played matches with last kickoff Friday Dec 4,
+    // plus 1 postponed to January (filtered out by the API's new query).
+    // The API sets currentRoundLastKickoffAt to Friday's kickoff.
+    // Switch should happen at end of Friday (Saturday 00:00 Pacific = 08:00 UTC).
+    //
+    // Fri Dec 4 2:45 PM Pacific = 2026-12-04T22:45:00Z  (last played kickoff)
+    // End of Fri Pacific = Sat Dec 5 00:00 Pacific = 2026-12-05T08:00:00Z
+    // Round 15 first match: Sat Dec 5 10:00 AM Pacific = 2026-12-05T18:00:00Z
+    const info: OpenRoundResponse = {
+      season: 2026,
+      round: 15,
+      currentRound: 14,
+      currentRoundLastKickoffAt: '2026-12-04T22:45:00.000Z', // Fri 2:45 PM Pacific
+      openRoundFirstKickoffAt:   '2026-12-05T18:00:00.000Z', // Sat 10:00 AM Pacific
+    };
+
+    // Friday 10 PM Pacific = 2026-12-05T06:00:00Z — still Friday, before midnight
+    const friday = computeDisplayRound(info, new Date('2026-12-05T06:00:00.000Z'));
+    expect(friday.round).toBe(14);
+    expect(friday.showBanner).toBe(true);
+
+    // Saturday 9 AM Pacific = 2026-12-05T17:00:00Z — past Friday midnight (08:00Z),
+    // but before Saturday's first match (18:00Z). Should show round 15.
+    const saturday = computeDisplayRound(info, new Date('2026-12-05T17:00:00.000Z'));
+    expect(saturday.round).toBe(15);
+    expect(saturday.showBanner).toBe(false);
+  });
 });
 
 // ── computeRoundStatusLine ────────────────────────────────────────────────────

@@ -99,15 +99,18 @@ earn points when results come in, and compete on leaderboards. The product name 
   is always open.
   Exposed as `GET /api/rounds/open`. Response also carries `currentRound`,
   `currentRoundLastKickoffAt`, and `openRoundFirstKickoffAt` for client display logic.
-- **Fixtures page default round (client-side, `computeDisplayRound()` in `@footyprophet/shared`):**
-  Computed in the viewer's local time zone from the kickoff timestamps the API returns.
+- **Default round (client-side, `computeDisplayRound()` in `@footyprophet/shared`):**
+  Used by **both** the fixtures page and the leaderboard's Round tab. Computed in the
+  viewer's local time zone from the kickoff timestamps the API returns.
   - If the open round equals the current round (current still has future matches): default to
     the open round (normal case).
   - If the current round is fully kicked off: default to the **current** round until the end
     of the viewer's local calendar day of its last kickoff, **or** until the open round's first
-    match kicks off — whichever is sooner. During this window a banner is shown:
-    "Round N is open for predictions →" linking to the next round.
+    match kicks off — whichever is sooner. During this window a banner is shown on the
+    fixtures page: "Round N is open for predictions →" linking to the next round.
   - After that window: default to the open round.
+  - **`currentRoundLastKickoffAt`** intentionally excludes `postponed` and `cancelled` matches
+    so a delayed fixture cannot hold an old round as the default for weeks.
   - **The server's acceptance rule is unchanged**: predictions for the open round are accepted
     during the entire grace-period window, even though the page displays the previous round.
 - **Round states** (relative to the open round):
@@ -123,9 +126,10 @@ earn points when results come in, and compete on leaderboards. The product name 
 - **Server enforcement**: the prediction endpoint (step 7) must reject predictions for any
   round other than the current open round — not just hide the inputs on the client.
 - **Leaderboards:** always computed from `predictions.points`. Never stored as running totals.
-  - Two views: **Season** and **Round**. The Round view shows the current round and updates
-    as each match is scored. It switches to the next round when that round's first match kicks off.
-    A dropdown lets users browse past rounds.
+  - Two views: **Season** and **Round**. The Round view default is determined by
+    `computeDisplayRound()` (same grace-period logic as the fixtures page). The dropdown
+    lists all 38 rounds; selecting a round beyond the open round shows "Round N hasn't
+    started yet." (no predictions data exposed for future rounds).
   - Tiebreakers: total points → number of exact scores → number of correct outcomes →
     shared rank (equal values share a position).
   - Only users with at least one prediction appear.
