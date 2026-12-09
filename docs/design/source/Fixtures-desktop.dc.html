@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixtures, desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+button{font-family:inherit;cursor:pointer}
+.fp{--bg:#F6F7F9;--surface:#FFFFFF;--border:#E3E6EA;--divider:#F0F2F4;--text:#0F172A;--muted:#5B6472;--text2:#4B5563;--text3:#374151;--chip:#E8EBEF;--seg:#EEF0F3;--thead:#FAFBFC;--border2:#D1D5DB;--good-bg:#ECFDF3;--good:#166534;--good-strong:#14532D;--good-border:#BBF7D0;--avatar-bg:#DCFCE7;--banker-bg:#FFF7ED;--banker:#9A3412;--banker-border:#B45309;--banker-border2:#FED7AA;--banker-strong:#7C2D12;--accent-text:#15803D;color:var(--text);color-scheme:light}
+.fp.dark{--bg:#0B1120;--surface:#111827;--border:#263041;--divider:#1C2533;--text:#F1F5F9;--muted:#A3ADBD;--text2:#CBD5E1;--text3:#D1D5DB;--chip:#1F2937;--seg:#1F2937;--thead:#0F1623;--border2:#374151;--good-bg:#052E1A;--good:#86EFAC;--good-strong:#BBF7D0;--good-border:#14532D;--avatar-bg:#14532D;--banker-bg:#2A1606;--banker:#FDBA74;--banker-border:#D97706;--banker-border2:#7C2D12;--banker-strong:#FED7AA;--accent-text:#4ADE80;color-scheme:dark}
+.fp a{color:var(--accent-text);text-decoration:none}
+</style>
+</helmet>
+<div class="fp {{themeClass}}" style="width:100%;min-height:720px;box-sizing:border-box;background:var(--bg);display:flex;flex-direction:column">
+  <header style="background:var(--surface);border-bottom:1px solid var(--border)">
+    <div style="max-width:1120px;margin:0 auto;padding:12px 32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+      <div style="display:flex;align-items:center;gap:32px;flex-wrap:wrap">
+        <a href="Home-desktop.dc.html" style="display:flex;align-items:center;gap:8px;color:var(--text)">
+          <span style="width:30px;height:30px;border-radius:8px;background:#15803D;color:#FFFFFF;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center">FP</span>
+          <span style="font-weight:700;font-size:18px;letter-spacing:-0.2px">FootyProphet</span>
+        </a>
+        <nav aria-label="Main" style="display:flex;gap:4px">
+          <a href="Fixtures-desktop.dc.html" aria-current="page" style="min-height:44px;padding:0 12px;display:flex;align-items:center;color:var(--accent-text);font-size:15px;font-weight:700;box-shadow:inset 0 -2px 0 #15803D">Fixtures</a>
+          <a href="RoundBoard-desktop.dc.html" style="min-height:44px;padding:0 12px;display:flex;align-items:center;color:var(--text3);font-size:15px;font-weight:500">Leaderboard</a>
+        </nav>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width:44px;height:44px;flex:none;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text3);display:flex;align-items:center;justify-content:center"><sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></sc-if><sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></sc-if></button>
+        <span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text3)"><span style="width:32px;height:32px;border-radius:50%;background:var(--avatar-bg);color:var(--good);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center">A</span>@alexc</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:1120px;width:100%;box-sizing:border-box;margin:0 auto;padding:32px;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button aria-label="Previous round" style="width:44px;height:44px;border:1px solid var(--border);background:var(--surface);color:var(--text3);border-radius:10px;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div style="padding:0 8px;display:flex;flex-direction:column;gap:2px">
+          <h1 style="font-size:26px;font-weight:700;letter-spacing:-0.4px">Round 14</h1>
+          <span style="font-size:13px;font-weight:600;color:var(--good)">Open · each match locks at kickoff</span>
+        </div>
+        <button aria-label="Next round" style="width:44px;height:44px;border:1px solid var(--border);background:var(--surface);color:var(--text3);border-radius:10px;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="min-width:120px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 16px"><span style="display:block;font-size:12px;color:var(--muted)">Predicted</span><span style="font-size:20px;font-weight:700">{{predicted}} <span style="font-size:14px;font-weight:500;color:var(--muted)">of 10</span></span></div>
+        <div style="min-width:120px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 16px"><span style="display:block;font-size:12px;color:var(--muted)">Round points</span><span style="font-size:20px;font-weight:700">{{roundPts}}</span></div>
+      </div>
+    </div>
+
+    <p style="margin:0;padding:0 4px;font-size:13px;color:var(--muted)">Pick one match per round for <span style="color:var(--banker);font-weight:600">2× points</span>.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:16px;align-items:start">
+      <sc-for list="{{matches}}" as="m" hint-placeholder-count="7">
+        <article style="background:var(--surface);border:1px solid {{m.border}};border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:4px">
+          <div style="display:flex;justify-content:space-between;align-items:center;min-height:36px">
+            <span style="font-size:13px;color:var(--muted)">{{m.when}}<sc-if value="{{m.isSet}}" hint-placeholder-val="{{ false }}"><span style="color:var(--good);font-weight:600"> · Saved</span></sc-if></span>
+            <sc-if value="{{m.isOpen}}" hint-placeholder-val="{{ true }}"><button onClick="{{m.onBanker}}" aria-pressed="{{m.bankerStr}}" style="min-height:36px;padding:0 10px;border-radius:999px;border:1px solid {{m.bBorder}};background:{{m.bBg}};color:{{m.bColor}};font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="{{m.starFill}}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>2× points
+            </button></sc-if>
+            <sc-if value="{{m.isFinished}}" hint-placeholder-val="{{ false }}"><span style="padding:4px 8px;border-radius:999px;background:{{m.badgeBg}};color:{{m.badgeColor}};font-size:12px;font-weight:700">{{m.badge}}</span></sc-if>
+          </div>
+          <div aria-hidden="{{m.lblHidden}}" style="display:flex;justify-content:flex-end;align-items:center;height:16px;visibility:{{m.lblVis}}">
+            <div style="display:flex;gap:4px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px">
+              <span style="width:44px"></span><span style="width:32px;text-align:center">You</span><span style="width:44px"></span><span style="width:32px;text-align:center">FT</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px">
+            <span style="display:flex;align-items:center;gap:10px;min-width:0;font-size:15px;font-weight:600"><span aria-hidden="true" style="width:24px;height:24px;flex:none;border-radius:50%;background:var(--chip)"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{m.home}}</span></span>
+            <div style="display:flex;align-items:center;gap:4px;flex:none">
+              <button onClick="{{m.homeDown}}" aria-label="Fewer home goals" style="visibility:{{m.stepVis}};width:44px;height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:20px;color:var(--text3)">−</button>
+              <span style="width:32px;text-align:center;font-size:20px;font-weight:700;color:{{m.hColor}}">{{m.hs}}</span>
+              <button onClick="{{m.homeUp}}" aria-label="More home goals" style="visibility:{{m.stepVis}};width:44px;height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:20px;color:var(--text3)">+</button>
+              <span style="visibility:{{m.ftVis}};width:32px;text-align:center;font-size:16px;font-weight:600;color:var(--muted)">{{m.fh}}</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;min-height:44px">
+            <span style="display:flex;align-items:center;gap:10px;min-width:0;font-size:15px;font-weight:600"><span aria-hidden="true" style="width:24px;height:24px;flex:none;border-radius:50%;background:var(--chip)"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{m.away}}</span></span>
+            <div style="display:flex;align-items:center;gap:4px;flex:none">
+              <button onClick="{{m.awayDown}}" aria-label="Fewer away goals" style="visibility:{{m.stepVis}};width:44px;height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:20px;color:var(--text3)">−</button>
+              <span style="width:32px;text-align:center;font-size:20px;font-weight:700;color:{{m.aColor}}">{{m.as}}</span>
+              <button onClick="{{m.awayUp}}" aria-label="More away goals" style="visibility:{{m.stepVis}};width:44px;height:44px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:20px;color:var(--text3)">+</button>
+              <span style="visibility:{{m.ftVis}};width:32px;text-align:center;font-size:16px;font-weight:600;color:var(--muted)">{{m.fa}}</span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:4px">
+            <span style="font-size:12px;font-weight:600;color:{{m.statusColor}}">{{m.status}}<sc-if value="{{m.x2Tag}}" hint-placeholder-val="{{ false }}"><span style="color:var(--muted)"> · </span><span style="color:var(--banker)">2× points</span></sc-if></span>
+            <sc-if value="{{m.isOpen}}" hint-placeholder-val="{{ true }}"><button onClick="{{m.onBtn}}" aria-disabled="{{m.btnDisabled}}" style="min-height:44px;min-width:76px;padding:0 18px;border:1px solid {{m.btnBorder}};border-radius:10px;background:{{m.btnBg}};color:{{m.btnColor}};font-size:14px;font-weight:700">{{m.btnLabel}}</button></sc-if>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    try { const v = window.localStorage.getItem('fp-theme'); if (v === 'dark' || v === 'light') this.setState({ dark: v === 'dark' }); } catch (e) {}
+  }
+  isDark() { const s = this.state || {}; return typeof s.dark === 'boolean' ? s.dark : !!this.props.dark; }
+  renderVals() {
+    const dark = this.isDark();
+    const st = this.state || {};
+    const picks = st.picks || {};
+    const modes = st.modes || {};
+    const bankerId = st.bankerId || 'int-mil';
+    const base = [
+      { id: 'gen-tor', state: 'finished', when: 'Fri · Full time', home: 'Genoa', away: 'Torino', h: 2, a: 1, fh: 2, fa: 1 },
+      { id: 'lec-cag', state: 'finished', when: 'Sat · Full time', home: 'Lecce', away: 'Cagliari', h: null, a: null, fh: 0, fa: 0 },
+      { id: 'como-sas', state: 'locked', when: 'Sat · Locked', home: 'Como', away: 'Sassuolo', h: 1, a: 1 },
+      { id: 'int-mil', state: 'open', when: 'Sat · 11:45 AM', home: 'Inter', away: 'Milan', h: 2, a: 1, mode: 'set' },
+      { id: 'udi-fio', state: 'open', when: 'Sun · 3:30 AM', home: 'Udinese', away: 'Fiorentina', h: 1, a: 2, mode: 'set' },
+      { id: 'nap-juv', state: 'open', when: 'Sun · 9:00 AM', home: 'Napoli', away: 'Juventus', h: 2, a: 0, mode: 'edit' },
+      { id: 'rom-laz', state: 'open', when: 'Sun · 11:45 AM', home: 'Roma', away: 'Lazio', h: null, a: null, mode: 'edit' }
+    ];
+    const cur = (m) => picks[m.id] || { h: m.h, a: m.a };
+    const step = (m, side, d) => () => this.setState((s) => {
+      const p = Object.assign({}, (s && s.picks) || {});
+      const c = Object.assign({}, p[m.id] || { h: m.h, a: m.a });
+      c[side] = c[side] == null ? 0 : Math.max(0, Math.min(20, c[side] + d));
+      p[m.id] = c;
+      return { picks: p };
+    });
+    const setMode = (m, mode) => () => this.setState((s) => ({ modes: Object.assign({}, (s && s.modes) || {}, { [m.id]: mode }) }));
+    const sign = (x, y) => (x > y ? 1 : x < y ? -1 : 0);
+    let complete = 0;
+    let roundPts = 0;
+    const matches = base.map((m) => {
+      const c = cur(m);
+      const done = c.h != null && c.a != null;
+      if (done) complete += 1;
+      const open = m.state === 'open';
+      const fin = m.state === 'finished';
+      const isSet = open && (modes[m.id] || m.mode) === 'set' && done;
+      const b = bankerId === m.id;
+      let status, statusColor, badge = '', badgeBg = 'var(--chip)', badgeColor = 'var(--muted)';
+      if (fin) {
+        let base = 0, word = 'No pick', col = 'var(--muted)';
+        if (done) {
+          if (c.h === m.fh && c.a === m.fa) { base = 3; word = 'Exact score'; col = 'var(--good)'; }
+          else if (sign(c.h, c.a) === sign(m.fh, m.fa)) { base = 1; word = 'Correct result'; col = 'var(--good)'; }
+          else { word = 'Wrong result'; }
+        }
+        const pts = base * (b ? 2 : 1);
+        roundPts += pts;
+        badge = pts === 0 ? '0 pts' : '+' + pts + (pts === 1 ? ' pt' : ' pts');
+        if (pts === 1 || pts === 3) { badgeBg = 'var(--good-bg)'; badgeColor = 'var(--good)'; }
+        if (pts === 2 || pts === 6) { badgeBg = 'var(--banker-bg)'; badgeColor = 'var(--banker)'; }
+        status = word; statusColor = col;
+      } else if (!open) {
+        status = done ? 'Waiting for result' : 'No pick'; statusColor = 'var(--muted)';
+      } else {
+        status = isSet ? 'Saved · tap Edit to change' : (done ? 'Saved automatically' : 'Set your prediction');
+        statusColor = isSet ? 'var(--muted)' : (done ? 'var(--good)' : 'var(--muted)');
+      }
+      return {
+        id: m.id, when: m.when, home: m.home, away: m.away,
+        isOpen: open, isFinished: fin, isSet: isSet,
+        hs: c.h == null ? '–' : String(c.h), as: c.a == null ? '–' : String(c.a),
+        hColor: c.h == null ? 'var(--muted)' : 'var(--text)', aColor: c.a == null ? 'var(--muted)' : 'var(--text)',
+        stepVis: open && !isSet ? 'visible' : 'hidden',
+        lblVis: fin ? 'visible' : 'hidden', lblHidden: fin ? 'false' : 'true',
+        ftVis: fin ? 'visible' : 'hidden',
+        fh: fin ? String(m.fh) : '0', fa: fin ? String(m.fa) : '0',
+        border: b ? 'var(--banker-border)' : 'var(--border)',
+        bBorder: b ? 'var(--banker-border)' : 'var(--border)',
+        bBg: b ? 'var(--banker-bg)' : 'var(--surface)',
+        bColor: b ? 'var(--banker)' : 'var(--muted)',
+        starFill: b ? 'currentColor' : 'none',
+        bankerStr: b ? 'true' : 'false',
+        onBanker: () => this.setState({ bankerId: m.id }),
+        badge: badge, badgeBg: badgeBg, badgeColor: badgeColor,
+        status: status, statusColor: statusColor,
+        x2Tag: b && done && !open,
+        homeUp: step(m, 'h', 1), homeDown: step(m, 'h', -1), awayUp: step(m, 'a', 1), awayDown: step(m, 'a', -1),
+        btnLabel: isSet ? 'Edit' : 'Done',
+        onBtn: isSet ? setMode(m, 'edit') : (done ? setMode(m, 'set') : () => {}),
+        btnDisabled: !isSet && !done ? 'true' : 'false',
+        btnBg: isSet ? 'var(--surface)' : (done ? '#15803D' : 'var(--seg)'),
+        btnColor: isSet ? 'var(--text3)' : (done ? '#FFFFFF' : 'var(--muted)'),
+        btnBorder: isSet ? 'var(--border)' : (done ? '#15803D' : 'var(--seg)')
+      };
+    });
+    return {
+      dark: dark, light: !dark, themeClass: dark ? 'dark' : '',
+      themeLabel: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      toggleTheme: () => { const next = !this.isDark(); this.setState({ dark: next }); try { window.localStorage.setItem('fp-theme', next ? 'dark' : 'light'); } catch (e) {} },
+      matches: matches,
+      predicted: complete + 3,
+      roundPts: roundPts
+    };
+  }
+}
+</script>
+</body>
+</html>
